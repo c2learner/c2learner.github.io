@@ -514,6 +514,12 @@ table.people input[type=checkbox] { width: 18px; height: 18px; }
 /* library */
 .lib-card { display: flex; align-items: center; gap: 18px; margin-bottom: 16px; }
 .lib-actions { gap: 10px; flex-shrink: 0; }
+/* a course whose every word has been learned: burgundy, readable on both the light and the dark theme */
+.lib-card.done { background: linear-gradient(135deg, #7a1428 0%, #5a0e1d 100%); color: #fff5f6; box-shadow: 0 0 0 1px rgba(255, 120, 140, .28), var(--shadow); --ink: #fff5f6; --ink2: rgba(255, 235, 238, .78); --ink3: rgba(255, 235, 238, .6); }
+.lib-card.done .muted { color: rgba(255, 235, 238, .78); }
+.lib-card.done .btn { background: #fff5f6; color: #7a1428; }
+.lib-card.done .pill.ok { background: rgba(255, 255, 255, .16); color: #fff5f6; }
+.pill.lib-done { margin-left: 10px; vertical-align: middle; font-size: 12px; font-weight: 600; letter-spacing: 0; background: rgba(255, 255, 255, .18); color: #ffd9df; }
 @media (max-width: 640px) { .lib-card { flex-direction: column; align-items: stretch; } }
 
 /* course editor */

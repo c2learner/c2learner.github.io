@@ -173,9 +173,26 @@ function courseToBook(c) {
   return { kind: 'course', title: c.title, course: { id: c.id, telegram: c.telegram || '', teacher: c.teacher_name || '', description: c.description || '' },
     parts: [{ id: 'T', name: 'Topics', units: units.map(u => u.id) }], units };
 }
+/* a course counts as completed once every word in it has been learned at least once (mastering is not needed).
+   The open source is checked live; the others use the result saved the last time they were open. */
+function srcComplete(src, words) {
+  S.srcDone = S.srcDone || {};
+  if (BOOK && (S.source || 'skipper') === src) {
+    const done = ALL.length > 0 && ALL.every(e => S.cards[e.id]);
+    if (!!S.srcDone[src] !== done) { S.srcDone[src] = done; save(); }
+    return done;
+  }
+  if (src in S.srcDone) return !!S.srcDone[src];
+  if (words && src !== 'skipper' && src !== 'destination') {   /* a teacher's course never opened since this was added: count its learned words */
+    const pre = 'c' + String(src).replace(/-/g, '').slice(0, 8) + '-';
+    return Object.keys(S.cards).filter(k => k.startsWith(pre)).length >= words;
+  }
+  return false;
+}
 /* switch what is being studied: 'skipper' or a course id */
 async function openSource(src) {
   S.srcState = S.srcState || {};
+  if (BOOK) srcComplete(S.source || 'skipper');
   if (BOOK) S.srcState[S.source || 'skipper'] = { queue: S.queue, gameUnits: S.gameUnits };
   let book;
   if (src === 'skipper') book = await decryptBook(SRC.code);
@@ -2724,8 +2741,8 @@ views.library = () => {
   const waitBox = h('div', {});
   if (CLOUD && CLOUD.user) CLOUD.rpc('my_requests').then(rs => { clear(waitBox); if (rs && rs.length) waitBox.append(h('div', { class: 'trial-note', style: { marginBottom: '18px' } }, h('b', {}, 'Waiting for approval: '), rs.map(r => `${r.course_title || r.link_title} by ${r.teacher}`).join(', '), '. It appears here once your teacher accepts you.')); }).catch(() => {});
   const teacherLine = h('p', { class: 'muted' }), noCourse = h('p', {}, 'No courses yet. When your teacher adds your email and creates a course, it appears here.');
-  const card = (title, sub, meta, actions) => h('div', { class: 'card lib-card reveal' },
-    h('div', { class: 'grow' }, h('h3', { class: 'h3', style: { fontSize: '22px', marginBottom: '4px' } }, title), sub ? h('p', { class: 'muted', style: { margin: '0 0 4px' } }, sub) : null, meta ? h('div', { class: 'muted small' }, meta) : null),
+  const card = (title, sub, meta, actions, done) => h('div', { class: 'card lib-card reveal' + (done ? ' done' : '') },
+    h('div', { class: 'grow' }, h('h3', { class: 'h3', style: { fontSize: '22px', marginBottom: '4px' } }, title, done ? h('span', { class: 'pill lib-done' }, '✓ Completed') : null), sub ? h('p', { class: 'muted', style: { margin: '0 0 4px' } }, sub) : null, meta ? h('div', { class: 'muted small' }, meta) : null),
     h('div', { class: 'row lib-actions' }, actions));
   const openBtn = (src, label = 'Open') => cur === src ? h('span', { class: 'pill ok' }, 'Studying now') : h('button', { class: 'btn', onclick: async ev => {
     ev.target.disabled = true; ev.target.textContent = 'Opening…';
@@ -2733,9 +2750,9 @@ views.library = () => {
   const draw = () => {
     clear(learnBox); clear(mineBox); clear(exBox);
     const others = SRC.courses.filter(c => !c.mine);
-    if (SRC.code) learnBox.append(card('Advanced Grammar & Vocabulary', 'Mark Skipper’s book: 116 units, 2,998 words and phrases, CPE practice.', null, [openBtn('skipper')]));
-    if (SRC.code) learnBox.append(card('Destination C1 & C2', 'The vocabulary units: 13 units, 2,994 words and phrases in packs, with the book exercises in between.', null, [openBtn('destination')]));
-    for (const c of others) learnBox.append(card(c.title, c.description, `by ${c.teacher_name} · ${c.topics} topic${c.topics === 1 ? '' : 's'} · ${c.words} words`, [c.words ? openBtn(c.id) : h('span', { class: 'muted small' }, 'No words yet')]));
+    if (SRC.code) learnBox.append(card('Advanced Grammar & Vocabulary', 'Mark Skipper’s book: 116 units, 2,998 words and phrases, CPE practice.', null, [openBtn('skipper')], srcComplete('skipper')));
+    if (SRC.code) learnBox.append(card('Destination C1 & C2', 'The vocabulary units: 13 units, 2,994 words and phrases in packs, with the book exercises in between.', null, [openBtn('destination')], srcComplete('destination')));
+    for (const c of others) learnBox.append(card(c.title, c.description, `by ${c.teacher_name} · ${c.topics} topic${c.topics === 1 ? '' : 's'} · ${c.words} words`, [c.words ? openBtn(c.id) : h('span', { class: 'muted small' }, 'No words yet')], c.words ? srcComplete(c.id, c.words) : false));
     if (!teacher) learnBox.append(waitBox);
     if (!SRC.code && !others.length && !teacher) learnBox.append(h('div', { class: 'card reveal' }, noCourse, teacherLine));
     if (!teacher) return;
