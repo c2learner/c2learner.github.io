@@ -2763,7 +2763,7 @@ views.library = () => {
       ...ex.map(c => card(c.title, c.description, `${c.topics} topic${c.topics === 1 ? '' : 's'} · ${c.words} words`,
         [openBtn(c.id, 'Preview'), h('button', { class: 'btn plain', onclick: ev => copyExampleCourse(ev.target, c.id) }, 'Copy to my courses')])));
     for (const c of SRC.courses.filter(c => c.mine)) mineBox.append(card(c.example ? h('span', {}, c.title, ' ', h('span', { class: 'pill' }, 'Example')) : c.title, c.description, `${c.topics} topic${c.topics === 1 ? '' : 's'} · ${c.words} words · edited ${fmtAgo(c.updated_at)}`,
-      [h('button', { class: 'btn', onclick: () => go('#/edit/' + c.id) }, 'Edit'), c.words ? openBtn(c.id, 'Preview') : null]));
+      [h('button', { class: 'btn', onclick: () => go('#/edit/' + c.id) }, 'Edit'), c.words ? openBtn(c.id, 'Preview') : null], c.words ? srcComplete(c.id, c.words) : false));
   };
   const title = h('input', { type: 'text', placeholder: 'Course name, e.g. B2 Everyday English', style: { flex: '1', minWidth: '220px' }, 'aria-label': 'New course name' });
   const err = h('div', { class: 'err' });
