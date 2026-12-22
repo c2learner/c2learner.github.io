@@ -149,10 +149,12 @@ void main(){
       const n = innerWidth < 760 ? 5 : 9; let s = '';
       for (let i = 0; i < n; i++) { const r = (Math.sin((i + 1) * 12.9898 * seed) * 43758.5453) % 1, d = Math.abs(r) * .55, t = inOut(span(p, d, d + .45)), top = (1 - t) * 100; s += `${(i / n * 100).toFixed(3)}% ${top.toFixed(2)}%, ${((i + 1) / n * 100).toFixed(3)}% ${top.toFixed(2)}%, `; }
       return `polygon(${s}100% 100%, 0% 100%)`; };
+    /* no WebGL: the same watch as an ordinary picture, it just does not melt */
+    function plainWatch() { if (wc.isConnected) wc.replaceWith(img('watch', 'bw-watch flat', '', 900, 1129)); }
     function watchGL() {
       const g = wc.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: !!window.__shoot }); if (!g) return null;
       const p = window.BrightGlass.program(g, `#version 300 es\nin vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }`, WATCH), u = n => g.getUniformLocation(p, n), U = { R: u('R'), Q: u('Q'), M: u('M'), H: u('H') }; let ok = false, key = '';
-      window.BrightGlass.picture(I + 'watch.webp').then(im => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, im); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); ok = true; key = ''; });
+      window.BrightGlass.picture(I + 'watch.webp').then(im => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, im); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); ok = true; key = ''; }).catch(plainWatch);
       return { draw(m, hr) { if (!ok) return; const D = Math.min(devicePixelRatio || 1, 2), w = Math.round(wc.clientWidth * D), hh = Math.round(wc.clientHeight * D), k = [w, hh, m.toFixed(4), hr.toFixed(3)].join(); if (k === key || !w) return; key = k; if (wc.width !== w || wc.height !== hh) { wc.width = w; wc.height = hh; } g.viewport(0, 0, w, hh);
         const iw = Math.min(w * (w < hh * .8 ? .7 : .84), hh * .78 / 1.2544), ih = iw * 1.2544; g.uniform2f(U.R, w, hh); g.uniform4f(U.Q, (w - iw) / 2, hh * .10, iw, ih); g.uniform1f(U.M, m); g.uniform1f(U.H, hr); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.drawArrays(g.TRIANGLES, 0, 3); } };
     }
@@ -172,7 +174,7 @@ void main(){
         pic.draw(); }
       /* watch */
       r = rect(melt);
-      if (near(r)) { if (!W) W = watchGL() || { draw() {} }; const s = clamp(-r.top / (r.height - vh)), a = inOut(span(s, .04, .5)), b = back(span(s, .56, .84)); meltNow = still ? 0 : a * (1 - Math.min(b, 1.06)); hours = still ? 5.5 : mix(5.6, 5.6 + 28, a) - 28 * inOut(span(s, .54, .84)); W.draw(meltNow, hours);
+      if (near(r)) { if (!W) { try { W = watchGL(); } catch (e) { W = null; } if (!W) { plainWatch(); W = { draw() {} }; } } const s = clamp(-r.top / (r.height - vh)), a = inOut(span(s, .04, .5)), b = back(span(s, .56, .84)); meltNow = still ? 0 : a * (1 - Math.min(b, 1.06)); hours = still ? 5.5 : mix(5.6, 5.6 + 28, a) - 28 * inOut(span(s, .54, .84)); W.draw(meltNow, hours);
         const q = still ? 0 : inOut(span(s, .5, .64)); if (!still) { t1.style.clipPath = `inset(0 0 ${(q * 100).toFixed(1)}% 0)`; t2.style.clipPath = `inset(${((1 - q) * 100).toFixed(1)}% 0 0 0)`; } }
       /* typewriter keeps its own time */
       r = rect(type); typing(near(r, -.25));

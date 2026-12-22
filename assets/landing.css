@@ -138,3 +138,4 @@
 
 .inked, .inked * { color: transparent !important; text-shadow: none !important; } .bw .inked::selection { color: transparent; background: rgba(194, 52, 29, .45); }
 .glasscard { z-index: 2; }
+.bw-watch.flat { object-fit: contain; padding: 12svh 0 8svh; }
