@@ -612,6 +612,12 @@ function heroTitle(text, cls) {
   const words = text.split(' ');
   return h('h1', { class: 'hero-title ' + (cls || '') }, words.map((w, i) => [h('span', { class: 'w', style: { animationDelay: (0.08 * i) + 's' } }, w), i < words.length - 1 ? ' ' : '']));
 }
+/* a coloured poster at the top of a page: flat colour, big type on the left, one large object hanging in from the right */
+const PICS = { fly: [287, 220], fly2: [168, 183], frame: [874, 1038], phone: [900, 1559], poppy: [1122, 1533], rose: [484, 440], tulip: [1001, 978], 'tulip-stem': [450, 2000], typewriter: [2200, 1627], watch: [900, 1129] };
+const picture = (n, cls) => h('img', { class: cls, src: `assets/img/${n}.webp`, width: PICS[n][0], height: PICS[n][1], alt: '', decoding: 'async', draggable: 'false' });
+const poster = (tone, pic, ...body) => h('section', { class: `hero poster p-${tone} o-${pic}` }, picture(pic, 'po'), h('div', { class: 'poster-in' }, body));
+/* the colour of Today follows the clock */
+const dayTone = () => { const hr = new Date().getHours(); return hr < 5 ? ['ink', 'watch'] : hr < 12 ? ['mustard', 'poppy'] : hr < 18 ? ['felt', 'poppy'] : ['wine', 'tulip-stem']; };
 function modal(build, cls) {
   const bg = h('div', { class: 'modal-bg', onclick: ev => { if (ev.target === bg) bg.remove(); } });
   const box = h('div', { class: 'modal ' + (cls || ''), role: 'dialog', 'aria-modal': 'true' });
@@ -1234,19 +1240,15 @@ views.today = () => {
   const sub = dueN ? `${dueN} review${dueN === 1 ? '' : 's'} and ${left} new words are waiting.` : left ? `No reviews due. ${left} new words are waiting.` : 'You’re done for today. A game keeps it warm.';
   const n = chunkSize(null), dn = isDest() ? DEST.next() : null;
   return shell('#/',
-    h('section', { class: 'hero' },
+    poster(...dayTone(),
       heroTitle(`${greetWord()}, ${firstName()}.`),
       h('p', { class: 'hero-sub' }, sub),
       h('div', { class: 'hero-cta' },
         dueN ? h('button', { class: 'btn lg', onclick: () => startReview(null) }, `Start reviews`) : null,
         h('button', { class: 'btn lg ' + (dueN ? 'ghost' : ''), onclick: () => startLearn(null) }, isDest() ? (dn && dn.kind === 'book' ? `Book: exercises ${dn.b.ex.letters}` : 'Learn the next pack') : S.settings.chunk === 'all' ? 'Learn the next unit' : `Learn ${n} new words`),
         h('button', { class: 'btn lg plain', onclick: () => go('#/games') }, 'Play a game'))),
-    h('section', { class: 'section gray' }, h('div', { class: 'container' },
-      h('div', { class: 'figures' },
-        h('div', { class: 'fig reveal' }, h('b', {}, streak()), h('span', {}, 'day streak')),
-        h('div', { class: 'fig reveal' }, h('b', {}, counts.mature), h('span', {}, `of ${ALL.length} words mastered`)),
-        h('div', { class: 'fig reveal' }, h('b', {}, Math.round(d.sec / 60)), h('span', {}, 'minutes studied today')),
-        h('div', { class: 'fig reveal' }, h('b', {}, ALL.length - counts.new), h('span', {}, 'words started'))))),
+    h('section', { class: 'blocks' },
+      [[streak(), streak() === 1 ? 'day in a row' : 'days in a row'], [counts.mature, `of ${ALL.length} words mastered`], [Math.round(d.sec / 60), 'minutes studied today'], [ALL.length - counts.new, 'words started']].map(([n, t]) => h('div', { class: 'block' }, h('b', {}, n), h('span', {}, t)))),
     voiceCard(),
     dn ? h('section', { class: 'section' }, h('div', { class: 'narrow' }, h('a', { class: 'card reveal dnext', href: '#/dunit/' + dn.du.n },
       h('div', { class: 'muted small' }, `Destination · Unit ${dn.du.n}: ${dn.du.title}`),
@@ -1303,7 +1305,7 @@ function heatmap() {
   const firstKey = keys[0] || dkey(today.getTime());
   const minY = +firstKey.slice(0, 4), minM = +firstKey.slice(5, 7) - 1;
   let y = today.getFullYear(), m = today.getMonth();
-  const title = h('h3', { class: 'cal-title' }), days = h('b', {}), grid = h('div', { class: 'cal-grid' });
+  const title = h('h3', { class: 'cal-title' }), side = h('dl', { class: 'cal-facts' }), grid = h('div', { class: 'cal-grid' });
   const prev = h('button', { class: 'cal-nav', type: 'button', 'aria-label': 'Previous month', onclick: () => { if (--m < 0) { m = 11; y--; } draw(); } }, '‹');
   const next = h('button', { class: 'cal-nav', type: 'button', 'aria-label': 'Next month', onclick: () => { if (++m > 11) { m = 0; y++; } draw(); } }, '›');
   const draw = () => {
@@ -1312,24 +1314,24 @@ function heatmap() {
     ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].forEach(d => grid.append(h('span', { class: 'cal-dow' }, d)));
     const first = (new Date(y, m, 1).getDay() + 6) % 7, len = new Date(y, m + 1, 0).getDate();
     for (let i = 0; i < first; i++) grid.append(h('span', { class: 'cal-day blank' }));
-    let studied = 0;
+    let studied = 0, cards = 0, sec = 0, best = null;
     for (let d = 1; d <= len; d++) {
       const dt = new Date(y, m, d, 12); const v = S.daily[dkey(dt.getTime())]; const n = v ? v.rev + v.nw : 0;
       const future = dt > today, isToday = dkey(dt.getTime()) === dkey(today.getTime());
-      if (n) studied++;
+      if (n) { studied++; cards += n; sec += v.sec || 0; if (!best || n > best.n) best = { n, d }; }
       grid.append(h('span', { class: 'cal-day' + (future ? ' future' : n > 30 ? ' l3' : n > 15 ? ' l2' : n > 0 ? ' l1' : '') + (isToday ? ' today' : ''), title: future ? '' : n ? `${n} card${n === 1 ? '' : 's'}` : 'no study' }, d));
     }
-    days.textContent = studied;
+    const min = Math.round(sec / 60), time = min < 90 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`;
+    clear(side).append(...[['Study days', studied], ['Cards answered', cards.toLocaleString('en')], ['Time', time], ['Best day', best ? `${best.d} ${MONTHS[m]}, ${best.n} card${best.n === 1 ? '' : 's'}` : 'none yet']].map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v))));
     next.disabled = y === today.getFullYear() && m === today.getMonth();
     prev.disabled = y < minY || (y === minY && m <= minM);
   };
   draw();
   const st = streak();
   return h('div', { class: 'cal' },
-    h('div', { class: 'cal-head' }, title, h('div', { class: 'cal-navs' }, prev, next)),
-    h('div', { class: 'cal-stats muted small' }, h('span', {}, '🔥 ', h('b', {}, st), ` day${st === 1 ? '' : 's'} in a row`), h('span', {}, days, ' study days this month')),
-    grid,
-    h('div', { class: 'cal-scale muted small' }, 'fewer', h('i', { class: 'l1' }), h('i', { class: 'l2' }), h('i', { class: 'l3' }), 'more cards'));
+    h('div', { class: 'cal-main' }, h('div', { class: 'cal-head' }, title, h('div', { class: 'cal-navs' }, prev, next)), grid,
+      h('div', { class: 'cal-scale muted small' }, 'fewer', h('i', { class: 'l1' }), h('i', { class: 'l2' }), h('i', { class: 'l3' }), 'more cards')),
+    h('div', { class: 'cal-side' }, h('div', { class: 'cal-streak' }, h('b', {}, st), h('span', {}, `day${st === 1 ? '' : 's'} in a row`)), side));
 }
 
 /* ================================================================ Destination: unit tiles and the unit page */
@@ -1428,7 +1430,7 @@ views.units = () => {
       hits.length ? h('div', { class: 'tablewrap' }, wordTable(hits.map(e => e.id), { showUnit: true })) : null));
   });
   return shell('#/units',
-    h('section', { class: 'hero' }, isCourse() ? heroTitle(BOOK.title) : heroTitle(`${UNITS.length} units. One book.`), h('p', { class: 'hero-sub' }, isCourse() ? `${UNITS.length} topic${UNITS.length === 1 ? '' : 's'}, ${ALL.length} words and phrases${BOOK.course.teacher ? ' · by ' + BOOK.course.teacher : ''}.` : `${ALL.length.toLocaleString('en-GB')} words and phrases, from adjectives of character to phrasal verbs with “take”.`),
+    poster('felt', 'rose', isCourse() ? heroTitle(BOOK.title) : heroTitle(`${UNITS.length} units. One book.`), h('p', { class: 'hero-sub' }, isCourse() ? `${UNITS.length} topic${UNITS.length === 1 ? '' : 's'}, ${ALL.length} words and phrases${BOOK.course.teacher ? ' · by ' + BOOK.course.teacher : ''}.` : `${ALL.length.toLocaleString('en-GB')} words and phrases, from adjectives of character to phrasal verbs with “take”.`),
       h('div', { style: { marginTop: '34px' } }, search)),
     results,
     h('section', { class: 'section gray', style: { paddingTop: '8px' } }, h('div', { class: 'container' },
@@ -1631,7 +1633,7 @@ function saveRecord(g, units, val) {
 }
 function gameTiles(units, back) {
   return h('div', { class: 'game-tiles' }, GAMES.map(g => h('button', { class: 'game-tile reveal', style: { '--tint': g.tint, '--tc': g.tc, '--r': g.rot }, onclick: () => go(`#/play/${g.id}/${units.join(',')}?back=${encodeURIComponent(back)}`) },
-    h('img', { class: 'gp', src: `assets/img/${g.pic}.webp`, alt: '', loading: 'lazy', draggable: 'false' }), h('span', { class: 'rec' }, recordText(g, units)), h('h3', {}, g.name), h('p', {}, g.desc))));
+    picture(g.pic, 'gp'), h('span', { class: 'rec' }, recordText(g, units)), h('h3', {}, g.name), h('p', {}, g.desc))));
 }
 views.games = () => {
   if (!Array.isArray(S.gameUnits)) { const st = startedUnits(); S.gameUnits = st.length ? st.slice(0, 12) : [queue()[0]]; }
@@ -2321,7 +2323,7 @@ views.plan = () => {
     h('div', { class: 'road-main' }, h('b', {}, r.label), h('span', { class: 'muted small' }, r.n ? `${r.n} new word${r.n === 1 ? '' : 's'}` : 'all words started')),
     h('div', { class: 'road-dates small' }, r.n ? [h('span', {}, r.from), h('span', { class: 'muted' }, ' → '), h('span', {}, r.to)] : h('span', { class: 'pill ok' }, '✓')))));
   return shell('#/plan',
-    h('section', { class: 'hero' }, heroTitle('Your plan.'), h('p', { class: 'hero-sub' }, `At ${npd} new words a day, ${sd} days a week, you meet the last new word on ${finish.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.`)),
+    poster('mustard', 'watch', heroTitle('Your plan.'), h('p', { class: 'hero-sub' }, `At ${npd} new words a day, ${sd} days a week, you meet the last new word on ${finish.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.`)),
     h('section', { class: 'section gray' }, h('div', { class: 'container' },
       h('div', { class: 'figures' },
         h('div', { class: 'fig reveal' }, h('b', {}, learned), h('span', {}, `of ${total} words started`)),
@@ -2742,7 +2744,7 @@ views.library = () => {
   if (teacher && !PLAN && S.account.role === 'teacher') loadPlan().then(draw).catch(() => {});
   const codeLink = !SRC.code && S.account && S.account.role === 'admin' ? h('p', { class: 'muted small', style: { marginTop: '28px', textAlign: 'center' } },
     h('a', { href: '#', onclick: ev => { ev.preventDefault(); clear(root()).append(views.lock(book => { try { SRC.code = localStorage.getItem(CODE_KEY); } catch (e) { /* */ } S.source = 'skipper'; save(); LITE = null; SRC.start(book); })); } }, 'I have an access code for Mark Skipper’s book')) : null;
-  return shell(BOOK ? '#/library' : '#/', h('section', { class: 'hero' }, heroTitle(BOOK ? 'Library.' : `${greetWord()}, ${firstName()}.`), h('p', { class: 'hero-sub' }, 'Choose what to study. Your progress in each one is kept separately.')),
+  return shell(BOOK ? '#/library' : '#/', poster(...(BOOK ? ['wine', 'poppy'] : dayTone()), heroTitle(BOOK ? 'Library.' : `${greetWord()}, ${firstName()}.`), h('p', { class: 'hero-sub' }, 'Choose what to study. Your progress in each one is kept separately.')),
     h('section', { class: 'section gray' }, h('div', { class: 'narrow' }, guideBox, learnBox, exBox, createBox, mineBox, codeLink)));
 };
 
@@ -3207,7 +3209,7 @@ views.students = () => {
   } }, email, addBtn);
   load(); requests();
   return shell('#/students',
-    h('section', { class: 'hero' }, heroTitle('Students'), h('p', { class: 'hero-sub' }, 'Add students by email or with an invite link. They sign up and see your courses.')),
+    poster('mustard', 'phone', heroTitle('Students'), h('p', { class: 'hero-sub' }, 'Add students by email or with an invite link. They sign up and see your courses.')),
     h('section', { class: 'section gray' }, h('div', { class: 'narrow' },
       h('div', { class: 'card reveal' }, h('h3', { class: 'h3', style: { fontSize: '24px' } }, 'Add a student'), sumBox, form, err),
       reqBox, linksBox,
@@ -3283,13 +3285,17 @@ views.account = () => {
   const imp = h('input', { type: 'file', accept: '.json', class: 'hidden', onchange: ev => { const f = ev.target.files[0]; if (!f) return; f.text().then(t => { try { const p = JSON.parse(t); if (!p || !p.cards) throw new Error('bad'); S = Object.assign(defaults(), p); S.settings = Object.assign(defaults().settings, p.settings || {}); save(); applyTheme(); toast('Progress imported'); render(); } catch (e) { toast('That file isn’t a Lexicon progress file'); } }); } });
   const seg = (key, opts) => { const s = h('div', { class: 'seg' }); const draw = () => { clear(s); opts.forEach(([v, t]) => s.append(h('button', { type: 'button', class: String(S.settings[key]) === String(v) ? 'on' : '', onclick: () => { S.settings[key] = v; save(); applyTheme(); draw(); } }, t))); }; draw(); return s; };
   const line = (label, ctl) => h('div', { class: 'row set-row', style: { padding: '14px 0', borderTop: '1px solid var(--line)' } }, h('span', { class: 'grow' }, label), ctl);
+  const nm = S.profile && S.profile.name ? S.profile.name : 'Your account', started = ALL.filter(e => S.cards[e.id]).length, st = BOOK ? streak() : 0;
   return shell('#/account',
-    h('section', { class: 'hero' }, heroTitle(S.profile ? S.profile.name : 'Your account'), h('p', { class: 'hero-sub' }, S.profile && S.profile.email ? S.profile.email : CLOUD && CLOUD.user ? CLOUD.user.email : 'Profile and progress are stored in this browser.')),
-    h('section', { class: 'section gray' }, h('div', { class: 'narrow' },
-      h('div', { class: 'card reveal' }, h('h3', { class: 'h3', style: { fontSize: '24px' } }, 'Profile'),
+    h('section', { class: 'hero poster p-poppy acc-hero' }, h('div', { class: 'acc-in' },
+      h('div', { class: 'portrait', 'aria-hidden': 'true' }, h('div', {}, nm.trim()[0].toUpperCase()), picture('fly', 'acc-fly')),
+      h('div', { class: 'acc-t' }, heroTitle(nm), h('p', { class: 'hero-sub' }, S.profile && S.profile.email ? S.profile.email : CLOUD && CLOUD.user ? CLOUD.user.email : 'Profile and progress are stored in this browser.'),
+        BOOK ? h('p', { class: 'acc-facts' }, h('span', {}, h('b', {}, st), st === 1 ? 'day in a row' : 'days in a row'), h('span', {}, h('b', {}, started), started === 1 ? 'word started' : 'words started')) : null))),
+    h('section', { class: 'section gray acc' }, h('div', { class: 'container acc-cols' },
+      h('div', { class: 'card reveal c-profile' }, h('h3', { class: 'h3', style: { fontSize: '24px' } }, 'Profile'),
         h('label', { class: 'fl' }, 'Name'), name, h('label', { class: 'fl' }, 'Email'), email,
         h('div', { class: 'row', style: { marginTop: '18px' } }, h('button', { class: 'btn', onclick: () => { if (!name.value.trim()) return toast('Enter a name'); S.profile = Object.assign({}, S.profile || { createdAt: Date.now() }, { name: name.value.trim(), email: email.value.trim() }); save(); if (CLOUD && CLOUD.user) CLOUD.rename(S.profile.name).catch(() => {}); toast('Profile saved'); render(); } }, 'Save profile'))),
-      h('div', { class: 'card reveal', style: { marginTop: '22px' } }, h('h3', { class: 'h3', style: { fontSize: '24px', marginBottom: '6px' } }, 'Learning plan'),
+      h('div', { class: 'card reveal c-plan' }, h('h3', { class: 'h3', style: { fontSize: '24px', marginBottom: '6px' } }, 'Learning plan'),
         line('Words at once', seg('chunk', [[5, '5'], [10, '10'], [15, '15'], ['all', isCourse() ? 'Whole topic' : 'Whole unit']])),
         line('New words per day', seg('newPerDay', [[10, '10'], [15, '15'], [20, '20'], [30, '30']])),
         isCourse() ? null : line('Study order', seg('order', [['cpe', 'CPE-first'], ['book', 'Book order']])),
@@ -3297,15 +3303,15 @@ views.account = () => {
         line('Auto-play pronunciation', seg('accent', [['uk', 'British'], ['us', 'American']])),
         line('Appearance', seg('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]))),
       CLOUD && CLOUD.user ? accountCard() : null,
-      h('div', { class: 'card reveal', style: { marginTop: '22px' } }, h('h3', { class: 'h3', style: { fontSize: '24px' } }, CLOUD && CLOUD.user ? 'Backup file' : 'Move to another device'),
+      h('div', { class: 'card reveal c-backup' }, h('h3', { class: 'h3', style: { fontSize: '24px' } }, CLOUD && CLOUD.user ? 'Backup file' : 'Move to another device'),
         h('p', { class: 'muted' }, CLOUD && CLOUD.user ? 'Your progress already syncs to your account. A file is an extra copy you keep yourself.' : 'Download your progress file here, then open the site on the other device and import it.'),
         h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => download(`brightword-progress-${dkey()}.json`, JSON.stringify(S)) }, 'Download progress'), h('button', { class: 'btn plain', onclick: () => imp.click() }, 'Import progress'), imp)),
-      !BOOK ? null : h('div', { class: 'card reveal', style: { marginTop: '22px' } }, h('h3', { class: 'h3', style: { fontSize: '24px' } }, 'All words'),
+      !BOOK ? null : h('div', { class: 'card reveal c-words' }, h('h3', { class: 'h3', style: { fontSize: '24px' } }, 'All words'),
         h('p', { class: 'muted' }, `Every one of the ${ALL.length} cards, ready for Anki (File → Import).`),
         h('div', { class: 'row' }, h('button', { class: 'btn plain', onclick: () => download(`${fileTag()}-all-anki.txt`, ankiText(ALL.map(e => e.id), isCourse() ? BOOK.title.replace(/::/g, ' ') : 'Skipper'), 'text/plain') }, 'Download all for Anki'),
           h('button', { class: 'btn plain', onclick: () => download(`${fileTag()}-edits.json`, JSON.stringify(S.edits)) }, `Download my card fixes (${Object.keys(S.edits).length})`))),
-      h('p', { class: 'muted small', style: { marginTop: '28px', textAlign: 'center' } }, 'Definitions, examples and recordings in courses come from Wiktionary and Wikimedia Commons (CC BY-SA).', h('br'), h('a', { href: '#/privacy' }, 'Политика конфиденциальности'), ' · ', h('a', { href: '#/consent' }, 'Согласие на обработку данных')),
-      h('div', { class: 'danger-zone reveal', style: { marginTop: '40px' } }, h('h3', {}, 'Danger Zone'),
+      h('p', { class: 'muted small c-wide', style: { margin: '10px 0 0', textAlign: 'center' } }, 'Definitions, examples and recordings in courses come from Wiktionary and Wikimedia Commons (CC BY-SA).', h('br'), h('a', { href: '#/privacy' }, 'Политика конфиденциальности'), ' · ', h('a', { href: '#/consent' }, 'Согласие на обработку данных')),
+      h('div', { class: 'danger-zone reveal c-wide', style: { marginTop: '14px' } }, h('h3', {}, 'Danger Zone'),
         h('p', {}, 'Delete your profile and all your progress on this device: learning history, schedule, test results, game records and card fixes. This can’t be undone.'),
         h('button', { class: 'btn danger', onclick: deleteFlow }, 'Delete my profile and progress')))));
 };
@@ -3314,7 +3320,7 @@ function accountCard() {
   const show = () => { status.textContent = SYNC.state === 'error' ? 'Not synced yet — will retry automatically.' : SYNC.busy ? 'Syncing…' : 'All progress is saved to your account.'; };
   show();
   const role = S.account && S.account.role && S.account.role !== 'student' ? ` · ${S.account.role}` : '';
-  return h('div', { class: 'card reveal', style: { marginTop: '22px' } }, h('h3', { class: 'h3', style: { fontSize: '24px' } }, 'Account'),
+  return h('div', { class: 'card reveal c-account' }, h('h3', { class: 'h3', style: { fontSize: '24px' } }, 'Account'),
     h('p', { class: 'muted' }, `Signed in as ${CLOUD.user.email}${role}.`), status,
     S.account && S.account.role === 'teacher' ? h('p', { style: { margin: '12px 0 0' } }, h('a', { href: '#/plans' }, 'Your plan and balance ›')) : null,
     h('div', { class: 'row', style: { marginTop: '16px', flexWrap: 'wrap' } },

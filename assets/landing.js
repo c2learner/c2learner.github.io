@@ -9,34 +9,60 @@
   const inOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const back = t => { const c = 1.35; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
 
+  /* each has a recording by a real British and a real American speaker, in assets/audio */
   const WORDS = [
-    { w: 'a far cry from', d: 'very different from something', e: ['The hotel was ', 'a far cry from', ' the photos on the website.'] },
-    { w: 'at a loose end', d: 'with nothing to do', e: ['I was ', 'at a loose end', ', so I learned twenty idioms.'] },
-    { w: 'by the skin of your teeth', d: 'only just, with almost no margin', e: ['She caught the last train ', 'by the skin of her teeth', '.'] },
-    { w: 'to sweep under the carpet', d: 'to hide a problem instead of dealing with it', e: ['They ', 'swept', ' the mistake ', 'under the carpet', '.'] },
+    { w: 'poetic justice', f: 'poetic-justice', d: 'when someone gets exactly what they deserve', e: ['He overslept on the day he banned alarm clocks. ', 'Poetic justice', '.'] },
+    { w: 'for crying out loud', f: 'for-crying-out-loud', d: 'said when you are annoyed or have run out of patience', e: ['For crying out loud', ', just tell me the answer!'], hot: 0 },
+    { w: 'sinking feeling', f: 'sinking-feeling', d: 'the feeling that something bad is about to happen', e: ['I got that ', 'sinking feeling', ' when I turned the page and saw part two.'] },
+    { w: 'witching hour', f: 'witching-hour', d: 'midnight, when strange things are said to happen', e: ['She always writes her essays at the ', 'witching hour', '.'] },
   ];
-  const TYPED = [['serendipity', 'noun', 'finding something good by chance'], ['to nitpick', 'verb', 'to criticise tiny, unimportant details'], ['outlandish', 'adjective', 'very strange and unusual'], ['a close call', 'noun', 'something bad that nearly happened']];
+  /* word, part of speech, transcription, meaning, example */
+  const TYPED = [
+    ['serendipity', 'noun', 'ˌserənˈdɪpəti', 'finding something good by chance', 'We met by pure serendipity.'],
+    ['outlandish', 'adjective', 'aʊtˈlændɪʃ', 'very strange and unusual', 'He turned up in an outlandish hat.'],
+    ['kerfuffle', 'noun', 'kəˈfʌfl', 'noise and fuss about very little', 'What was all that kerfuffle about?'],
+    ['nitpick', 'verb', 'ˈnɪtpɪk', 'to criticise tiny, unimportant details', 'Don’t nitpick, read the whole essay.'],
+    ['mellifluous', 'adjective', 'məˈlɪfluəs', 'smooth and pleasant to listen to', 'She has a mellifluous voice.'],
+    ['skulduggery', 'noun', 'skʌlˈdʌɡəri', 'secret and dishonest behaviour', 'The vote was full of skulduggery.'],
+    ['flabbergasted', 'adjective', 'ˈflæbəɡɑːstɪd', 'extremely surprised', 'I was flabbergasted by my result.'],
+    ['nonchalant', 'adjective', 'ˈnɒnʃələnt', 'calm, as if nothing matters', 'He gave a nonchalant shrug.'],
+    ['conundrum', 'noun', 'kəˈnʌndrəm', 'a confusing and difficult problem', 'Where to live is a real conundrum.'],
+    ['gobbledygook', 'noun', 'ˈɡɒbldiɡuːk', 'language nobody can understand', 'The contract was pure gobbledygook.'],
+    ['ephemeral', 'adjective', 'ɪˈfemərəl', 'lasting for a very short time', 'Fame on the internet is ephemeral.'],
+    ['lackadaisical', 'adjective', 'ˌlækəˈdeɪzɪkl', 'without energy or effort', 'His revision was lackadaisical.'],
+  ];
 
   /* the melting watch: one picture, bent in a shader; the hands are drawn in the same space, so they melt too */
   const WATCH = `#version 300 es
 precision highp float; uniform sampler2D T; uniform vec2 R; uniform vec4 Q; uniform float M, H; out vec4 o;
 float hand(vec2 q, float a, float l, float w){ vec2 d = vec2(sin(a),-cos(a)); float t = dot(q,d); float s = abs(dot(q,vec2(-d.y,d.x))); float k = clamp(t/l,0.,1.); float bulge = w*(.45+1.15*exp(-pow((k-.62)/.13,2.)))*(1.-smoothstep(.72,1.,k)*.86); return max(s-bulge, max(-t-.045, t-l)); }
+/* a soft watch: the case leans, sags and is pinched at two places, the way heavy warm metal would give. Every bend is wide, so nothing on the dial tears */
 void main(){
-  vec2 p = vec2(gl_FragCoord.x, R.y-gl_FragCoord.y); vec2 uv = (p-Q.xy)/Q.zw;
-  float k = smoothstep(.16,1.05,uv.y);
-  uv.x += M*k*(.20*sin(uv.y*3.1-.55) - .12) + M*.02*sin(uv.y*13.);
-  float drip = .16 + .30*exp(-pow((uv.x-.70)/.15,2.)) + .17*exp(-pow((uv.x-.26)/.10,2.));
-  uv.y -= M*k*k*drip;
-  if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.){ o=vec4(0.); return; }
-  vec4 c = texture(T,uv);
+  vec2 p = vec2(gl_FragCoord.x, R.y-gl_FragCoord.y); vec2 q = (p-Q.xy)/Q.z - vec2(.5,.20);
+  float a = -.34*M; q = mat2(cos(a),-sin(a),sin(a),cos(a))*q; q.y -= .56;
+  float low = smoothstep(-.12,.95,q.y);
+  q.x -= M*(.10*sin(q.y*2.6+.3) + .16*low*low);
+  float sa = (q.y-.20)/.21, sb = (q.y-.44)/.20, sc = (q.y+.20)/.24;
+  float wr = smoothstep(-.12,.42,q.x), wl = smoothstep(.12,-.42,q.x);
+  float fa = exp(-sa*sa)*wr, fb = exp(-sb*sb)*wl, fc = exp(-sc*sc)*wl;
+  q.x *= 1. + M*(.52*fa + .34*fb - .10*fc - .07*low);
+  q.y = q.y - M*(.30*low*max(q.y+.12,0.) + .05*wr*low);
+  vec2 uv = vec2(q.x+.5, (q.y+.76)/1.2544);
+  vec4 c = texture(T, clamp(uv,.002,.998));
+  vec2 e = smoothstep(vec2(0.),vec2(.004),uv)*smoothstep(vec2(0.),vec2(.004),1.-uv); c.a *= e.x*e.y; if(c.a<.004){ o=vec4(0.); return; }
   c.rgb = pow(c.rgb, vec3(.86,.88,.92))*1.05;
-  vec2 q = vec2(uv.x-.498,(uv.y-.6085)*1.2544); float px = fwidth(q.x)*1.2;
-  float hh = hand(q, H/12., .185, .013), mm = hand(q, H, .285, .0095);
-  float sd = min(hand(q-vec2(.004,.007), H/12., .185, .016), hand(q-vec2(.004,.007), H, .285, .012));
-  c.rgb *= 1.-.30*smoothstep(.012,-.004,sd)*c.a;
+  vec2 h = vec2(uv.x-.498,(uv.y-.6085)*1.2544); float px = fwidth(h.x)*1.2;
+  float hh = hand(h, H/12., .185, .013), mm = hand(h, H, .285, .0095);
+  float sd = min(hand(h-vec2(.004,.007), H/12., .185, .016), hand(h-vec2(.004,.007), H, .285, .012));
+  c.rgb *= 1.-.30*smoothstep(.012,-.004,sd);
   float ink = max(smoothstep(px,-px,hh), smoothstep(px,-px,mm));
-  c.rgb = mix(c.rgb, vec3(.115,.043,.032), ink*c.a);
-  float hub = length(q); c.rgb = mix(c.rgb, mix(vec3(.62,.35,.2),vec3(.30,.14,.08),smoothstep(.004,.026,length(q+vec2(.006,.008)))), smoothstep(.026+px,.026-px,hub)*c.a);
+  c.rgb = mix(c.rgb, vec3(.115,.043,.032), ink);
+  float hub = length(h); c.rgb = mix(c.rgb, mix(vec3(.62,.35,.2),vec3(.30,.14,.08),smoothstep(.004,.026,length(h+vec2(.006,.008)))), smoothstep(.026+px,.026-px,hub));
+  /* light follows the folds: a face that turns down goes darker, one that turns up catches the lamp */
+  float r = length(h)/.49, rim = smoothstep(.80,.90,r);
+  float fold = sa*fa*1.5 + sb*fb*1.2 + sc*fc*.7;
+  c.rgb *= 1. + M*clamp(fold,-.6,.6)*mix(.34,.85,rim);
+  c.rgb += M*rim*vec3(.62,.44,.27)*(.42*exp(-pow((sa-.75)/.42,2.))*wr + .30*exp(-pow((sb-.8)/.4,2.))*wl)*smoothstep(1.02,.93,r);
   o = vec4(c.rgb*c.a, c.a);
 }`;
 
@@ -61,17 +87,19 @@ void main(){
         h('div', { class: 'bw-row' }, cta('Start free for 14 days'), h('span', { class: 'bw-note' }, 'Students never pay.'))));
 
     /* ---------- 2 the painting and the glass card ---------- */
-    let wi = 0;
+    let wi = 0, voice = null;
+    /* a person's recording; the browser's own voice only if the file cannot be played */
+    const play = (x, acc) => { if (voice) voice.pause(); voice = new Audio('assets/audio/' + x.f + '-' + acc.toLowerCase() + '.mp3'); const a = voice; let fell = false; const fall = e => { if (fell || a !== voice || (e && e.name === 'AbortError')) return; fell = true; speak(x.w, acc); }; a.onerror = () => fall(); a.play().catch(fall); };
     const face = h('div', { class: 'gc-face' });
     const card = h('div', { class: 'glasscard', role: 'group', 'aria-label': 'Try a word card' }, h('div', { class: 'gc-grip', 'aria-hidden': 'true' }), face);
-    const say = (acc, t) => h('button', { class: 'gc-say', type: 'button', 'aria-label': 'Listen, ' + acc, onclick: () => speak(t, acc) }, h('svg-play'), acc);
+    const say = (acc, t) => h('button', { class: 'gc-say', type: 'button', 'aria-label': 'Listen, ' + acc, onclick: () => play(t, acc) }, h('svg-play'), acc);
     function drawCard(open, enter) {
       const x = WORDS[wi];
       const grade = (t, when) => h('button', { type: 'button', onclick: () => { face.classList.add('out'); setTimeout(() => { wi = (wi + 1) % WORDS.length; drawCard(false, true); }, still ? 0 : 170); } }, h('b', {}, t), h('span', {}, when));
       face.replaceChildren(...[
         h('div', { class: 'gc-w' }, x.w),
-        h('div', { class: 'gc-prons' }, say('UK', x.w), say('US', x.w)),
-        open ? h('div', { class: 'gc-open' }, h('p', { class: 'gc-d' }, x.d), h('p', { class: 'gc-e' }, x.e.map((s, i) => i % 2 ? h('b', {}, s) : s)))
+        h('div', { class: 'gc-prons' }, say('UK', x), say('US', x)),
+        open ? h('div', { class: 'gc-open' }, h('p', { class: 'gc-d' }, x.d), h('p', { class: 'gc-e' }, x.e.map((s, i) => i % 2 === (x.hot === 0 ? 0 : 1) ? h('b', {}, s) : s)))
           : h('button', { class: 'gc-show', type: 'button', onclick: () => { drawCard(true); const b = face.querySelector('.gc-g button:nth-child(3)'); if (b) b.focus({ preventScroll: true }); } }, 'Show the meaning'),
         open ? h('div', { class: 'gc-g', role: 'group', 'aria-label': 'How well did you know it?' }, grade('Again', '1 min'), grade('Hard', '1 day'), grade('Good', '4 days'), grade('Easy', '9 days')) : null].filter(Boolean));
       face.querySelectorAll('svg-play').forEach(p => { const s = document.createElement('i'); s.className = 'tri'; p.replaceWith(s); });
@@ -101,9 +129,11 @@ void main(){
 
     /* ---------- 4 typewriter ---------- */
     const roll = h('div', { class: 'tw-roll', 'aria-hidden': 'true' });
-    const type = h('section', { class: 'bw-type', 'data-tone': 'light' }, h('div', { class: 'tw-head' }, h('h2', { class: 'bw-h2' }, 'Type the words. The course writes itself.'),
+    const slip = cls => { const el = h('div', { class: 'tw-card ' + cls, 'aria-hidden': 'true' }), p = ['w', 'i', 'd', 'e'].map(k => h('span', { class: 'tc-' + k })), n = h('span', { class: 'tc-n' }), a = h('span', { class: 'tc-a' }, h('span', {}, h('i', { class: 'tri' }), 'UK'), h('span', {}, h('i', { class: 'tri' }), 'US')); el.append(n, ...p, a); return { el, fill(x, no) { p[0].textContent = x[0]; p[1].textContent = '/' + x[2] + '/  ' + x[1]; p[2].textContent = x[3]; p[3].textContent = x[4]; n.textContent = 'Card ' + no; } }; };
+    const was = slip('was'), now = slip('now');
+    const type = h('section', { class: 'bw-type', 'data-tone': 'light' }, h('div', { class: 'tw-head' }, h('h2', { class: 'bw-h2' }, h('span', { class: 'tw-a' }, 'Type the words'), ' ', h('span', { class: 'tw-b' }, 'the course writes itself')),
       h('p', {}, 'Meanings, examples, transcription and recordings are filled in for you. Or import a set from Quizlet, Anki or your notes.')),
-      h('div', { class: 'tw-stage' }, roll, h('div', { class: 'tw-img' }, img('typewriter', '', 'A red typewriter with a sheet of paper in it', 2200, 1627)), h('div', { class: 'tw-dark', 'data-tone': 'dark' })));
+      h('div', { class: 'tw-stage' }, was.el, now.el, roll, h('div', { class: 'tw-img' }, img('typewriter', '', 'A red typewriter with a sheet of paper in it', 2200, 1627)), h('div', { class: 'tw-dark', 'data-tone': 'dark' })));
 
     /* ---------- 5 phone ---------- */
     const wave = h('span', { class: 'vm-w', 'aria-hidden': 'true' }, [5, 9, 14, 8, 17, 22, 13, 19, 10, 6, 12, 20, 16, 9, 14, 7, 11, 5].map(v => h('i', { style: { height: v + 'px' } })));
@@ -113,7 +143,7 @@ void main(){
       h('p', {}, 'After every topic students record a voice message and send it to your Telegram, or your assistant’s. You decide how long you check them.')));
 
     /* ---------- 6 teachers ---------- */
-    const tulip = img('tulip', 'bw-tulip', '', 1001, 978);
+    const tulip = img('tulip-stem', 'bw-tulip', '', 450, 2000);
     const teach = h('section', { class: 'bw-teach', id: 'bw-teach', 'data-tone': 'dark' }, h('h2', { class: 'bw-h2' }, 'Stop making', h('br'), 'cards by hand'), tulip,
       h('div', { class: 'bw-cols' },
         h('div', {}, h('h3', {}, 'One link for a whole group'), h('p', {}, 'Share it in your channel. Students sign up by themselves and you approve each one, so a forwarded link costs you nothing.')),
@@ -139,7 +169,7 @@ void main(){
     /* ---------- 9 end ---------- */
     const endPic = h('div', { class: 'bw-pic' }), b1 = h('button', { class: 'bw-glassbtn', type: 'button', onclick: start }, 'Create an account'), b2 = h('button', { class: 'bw-glassbtn', type: 'button', onclick: signIn }, 'I already have one');
     const end = h('section', { class: 'bw-end', 'data-tone': 'dark' }, endPic, h('div', { class: 'end-in' }, h('h2', { class: 'bw-h2' }, 'Say it like', h('br'), 'you mean it'), h('div', { class: 'bw-row' }, b1, b2)),
-      h('footer', { class: 'bw-foot' }, h('span', {}, 'Brightword'), h('a', { href: '#/privacy' }, 'Политика конфиденциальности'), h('a', { href: '#/consent' }, 'Согласие на обработку данных'), h('span', { class: 'cr' }, 'Painting: Jan Davidsz. de Heem, Vase of Flowers, c. 1660, National Gallery of Art. Photographs: Unsplash.')));
+      h('footer', { class: 'bw-foot' }, h('span', {}, 'Brightword'), h('a', { href: '#/privacy' }, 'Политика конфиденциальности'), h('a', { href: '#/consent' }, 'Согласие на обработку данных'), h('span', { class: 'cr' }, 'Painting: Jan Davidsz. de Heem, Vase of Flowers, c. 1660, National Gallery of Art. Tulip: Johannes Simon Holtzbecher, c. 1650. Photographs: Unsplash. Voices: Vealhurl, Paul2520, Rubikfreak and others, Wikimedia Commons, CC BY-SA.')));
 
     const page = h('div', { class: 'bw' }, nav, hero, look, melt, type, talk, teach, exams, prices, end);
 
@@ -156,7 +186,7 @@ void main(){
       const p = window.BrightGlass.program(g, `#version 300 es\nin vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }`, WATCH), u = n => g.getUniformLocation(p, n), U = { R: u('R'), Q: u('Q'), M: u('M'), H: u('H') }; let ok = false, key = '';
       window.BrightGlass.picture(I + 'watch.webp').then(im => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, im); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); ok = true; key = ''; }).catch(plainWatch);
       return { draw(m, hr) { if (!ok) return; const D = Math.min(devicePixelRatio || 1, 2), w = Math.round(wc.clientWidth * D), hh = Math.round(wc.clientHeight * D), k = [w, hh, m.toFixed(4), hr.toFixed(3)].join(); if (k === key || !w) return; key = k; if (wc.width !== w || wc.height !== hh) { wc.width = w; wc.height = hh; } g.viewport(0, 0, w, hh);
-        const iw = Math.min(w * (w < hh * .8 ? .7 : .84), hh * .78 / 1.2544), ih = iw * 1.2544; g.uniform2f(U.R, w, hh); g.uniform4f(U.Q, (w - iw) / 2, hh * .10, iw, ih); g.uniform1f(U.M, m); g.uniform1f(U.H, hr); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.drawArrays(g.TRIANGLES, 0, 3); } };
+        const k0 = Math.max(0, m), iw = Math.min(w * (w < hh * .8 ? .7 : .84), hh * .78 / 1.2544) * (1 - .13 * k0), ih = iw * 1.2544; g.uniform2f(U.R, w, hh); g.uniform4f(U.Q, (w - iw) / 2 + iw * (w < hh * .8 ? -.05 : .06) * k0, hh * mix(.10, .075, k0), iw, ih); g.uniform1f(U.M, m); g.uniform1f(U.H, hr); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.drawArrays(g.TRIANGLES, 0, 3); } };
     }
     const near = (r, m = .3) => r.bottom > -innerHeight * m && r.top < innerHeight * (1 + m);
     function frameLoop() {
@@ -174,28 +204,35 @@ void main(){
         pic.draw(); }
       /* watch */
       r = rect(melt);
-      if (near(r)) { if (!W) { try { W = watchGL(); } catch (e) { W = null; } if (!W) { plainWatch(); W = { draw() {} }; } } const s = clamp(-r.top / (r.height - vh)), a = inOut(span(s, .04, .5)), b = back(span(s, .56, .84)); meltNow = still ? 0 : a * (1 - Math.min(b, 1.06)); hours = still ? 5.5 : mix(5.6, 5.6 + 28, a) - 28 * inOut(span(s, .54, .84)); W.draw(meltNow, hours);
+      if (near(r)) { if (!W) { try { W = watchGL(); } catch (e) { W = null; } if (!W) { plainWatch(); W = { draw() {} }; } } const s = clamp(-r.top / (r.height - vh)), a = inOut(span(s, .04, .5)), b = back(span(s, .56, .84)); meltNow = still ? 0 : a * (1 - Math.min(b, 1.06)); hours = still ? 10.15 : 10.15 + 5 * a - 5 * inOut(span(s, .54, .84)); W.draw(meltNow, hours);
         const q = still ? 0 : inOut(span(s, .5, .64)); if (!still) { t1.style.clipPath = `inset(0 0 ${(q * 100).toFixed(1)}% 0)`; t2.style.clipPath = `inset(${((1 - q) * 100).toFixed(1)}% 0 0 0)`; } }
       /* typewriter keeps its own time */
       r = rect(type); typing(near(r, -.25));
       /* phone: a pendulum pushed by scrolling */
       r = rect(talk); if (near(r) && !still) { const push = clamp((scrollY - y) * .0011, -.35, .35); swingV += (-swing * .012 - swingV * .035) + push * .05; swing = clamp(swing + swingV, -9, 9); phone.style.transform = `translate3d(0,${((r.top / vh) * -6).toFixed(2)}vh,0) rotate(${swing.toFixed(3)}deg)`; }
-      r = rect(teach); if (near(r) && !still) { const s = span(-r.top, -vh, r.height); teach.style.clipPath = r.top > 0 ? cols(span(-r.top, -vh, -vh * .12), 3) : 'none'; tulip.style.transform = `translate3d(${mix(16, -6, s).toFixed(2)}vw,${mix(6, -8, s).toFixed(2)}vh,0) rotate(${mix(-30, 8, s).toFixed(2)}deg)`; }
+      r = rect(teach); if (near(r) && !still) { const s = span(-r.top, -vh, r.height); teach.style.clipPath = r.top > 0 ? cols(span(-r.top, -vh, -vh * .12), 3) : 'none'; tulip.style.transform = `translate3d(0,${mix(20, -12, s).toFixed(2)}vh,0) rotate(${mix(13, 1, s).toFixed(2)}deg)`; }
       r = rect(end); if (near(r)) { if (!endS) endS = window.BrightGlass.scene(endPic, { src: I + 'bouquet.webp', tall: I + 'bouquet-tall.webp', focus: [0, .95], focusTall: [.3, .98], lenses: () => [{ el: b1, r: 40, rim: 20, dim: .16, blur: 1 }, { el: b2, r: 40, rim: 20, dim: .3, blur: 1 }] }); endS.zoom = still ? 1.1 : mix(1.34, 1.1, span(-r.top, -vh, 0)); endS.draw(); }
       /* the nav reads the page under it */
       let tn = 'light'; for (const s of page.querySelectorAll('[data-tone]')) { const b = s.getBoundingClientRect(); if (b.top <= 44 && b.bottom > 44) tn = s.dataset.tone; } if (tn !== tone) { tone = tn; nav.dataset.on = tn; }
       raf = requestAnimationFrame(frameLoop);
     }
-    /* typing */
+    /* typing: a word goes onto the paper, then its card fills itself in. Leaving the screen drops a half-typed word, so two never run together */
     let twOn = false, twT = 0, ti = 0;
-    function typing(on) { if (on === twOn) return; twOn = on; clearTimeout(twT); if (on) { if (still) { roll.replaceChildren(...TYPED.slice(0, 2).map(entry)); return; } step(); } }
-    const entry = x => h('div', { class: 'tw-e' }, h('b', {}, x[0]), h('span', {}, x[1] + '. ' + x[2]));
+    const EASE = 'cubic-bezier(.23,1,.32,1)';
+    const at = i => TYPED[((i % TYPED.length) + TYPED.length) % TYPED.length];
+    was.fill(at(-1), TYPED.length); now.fill(at(0), 1); roll.append(h('div', { class: 'tw-e' }, at(-1)[0]), h('div', { class: 'tw-e' }, at(0)[0])); ti = 1;
+    function typing(on) { if (on === twOn) return; twOn = on; clearTimeout(twT); roll.querySelectorAll('.half').forEach(e => e.remove()); if (on && !still) twT = setTimeout(step, 700); }
     function step() {
-      if (!twOn) return; const x = TYPED[ti++ % TYPED.length], b = h('b', {}), s = h('span', {}), e = h('div', { class: 'tw-e' }, b, s); while (roll.children.length > 3) roll.firstChild.remove(); roll.append(e);
-      const line = x[1] + '. ' + x[2]; let i = 0;
-      const key = () => { if (!twOn) return; if (i < x[0].length) { b.textContent = x[0].slice(0, ++i); twT = setTimeout(key, 75 + Math.random() * 90); if (i === x[0].length) { i = 1000; clearTimeout(twT); twT = setTimeout(key, 420); } }
-        else if (i - 1000 < line.length) { i = Math.min(1000 + line.length, i + 2); s.textContent = line.slice(0, i - 1000); twT = setTimeout(key, 22); } else twT = setTimeout(step, 1500); };
+      if (!twOn) return; const n = ti, x = at(n), e = h('div', { class: 'tw-e half' }), dots = x[0].length; while (roll.children.length > 2) roll.firstChild.remove(); roll.append(e); let i = 0;
+      const key = () => { if (!twOn) return; e.textContent = x[0].slice(0, ++i); if (i < dots) { twT = setTimeout(key, 80 + Math.random() * 95); return; }
+        e.classList.remove('half'); ti = n + 1; twT = setTimeout(() => { deal(n); twT = setTimeout(step, 2900); }, 380); };
       twT = setTimeout(key, 260);
+    }
+    function deal(n) {
+      was.fill(at(n - 1), (n - 1) % TYPED.length + 1); now.fill(at(n), n % TYPED.length + 1);
+      was.el.animate([{ opacity: 0, transform: 'translate(40px,-14px) rotate(3deg)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: EASE });
+      now.el.animate([{ opacity: 0, transform: 'translate(-60px,50px) rotate(-7deg)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: EASE });
+      now.el.querySelectorAll('.tc-i, .tc-d, .tc-e, .tc-a').forEach((el, k) => el.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 -5% 0 0)' }], { duration: 480, delay: 260 + k * 210, easing: 'cubic-bezier(.77,0,.175,1)', fill: 'backwards' }));
     }
     function stop() { cancelAnimationFrame(raf); raf = -1; T.forEach(clearInterval); clearTimeout(twT); if (pic) pic.stop(); if (endS) endS.stop(); }
     requestAnimationFrame(() => { window.BrightGlass.dom(nav, { rim: 20, scale: 54, blur: 5 }); window.BrightGlass.dom(vm, { rim: 18, scale: 50, blur: .8 }); page.classList.add('ready'); frameLoop(); });
