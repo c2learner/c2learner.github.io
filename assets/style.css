@@ -1435,3 +1435,10 @@ div:has(> .poster) > .nav { --navbg: rgba(239, 231, 216, .82); } :root[data-them
 @media (max-width: 760px) { .road-row { flex-direction: row; align-items: center; gap: 14px; flex-wrap: wrap; } .road-n { font-size: 32px; min-width: 30px; } .road-dates { flex-basis: 100%; padding-left: 44px; } .road-row.done .road-dates { flex-basis: auto; padding: 0; }
   .rhythm { padding: 28px 22px 26px; } .rhythm .h3 { max-width: 60%; } .rh-rose { width: 190px; right: -44px; top: -40px; } .rh-cols { grid-template-columns: 1fr; margin-top: 56px; gap: 28px; } }
 .game-page .mcard .front { color: #f1dcc3; } .rh-cols { margin-top: 108px; } @media (max-width: 760px) { .rh-cols { margin-top: 56px; } }
+
+/* games stand on the same wine as the greeting on Today */
+.game-page { background: url(img/grain.webp), #741019; background-blend-mode: multiply; --card: #5d0c14; --line: #a5514f; --ink2: #f1dcc9; --ink3: #e3c4b0; --bg2: #5d0c14; }
+.game-top { background: rgba(100, 13, 21, .78); } .game-title small { color: #f1dcc9; } .match-note { color: #ffd0bd; }
+.game-page .q-card { box-shadow: 0 30px 50px -30px rgba(30, 3, 6, .75); }
+.game-page .match .tile.sel { background: #3a0a10; color: #f9f1e2; border-color: #f1dcc3; } .game-page .mcard .front { background: #4a0b12 url(img/grain.webp); }
+.mg { background: url(img/grain.webp), radial-gradient(120% 60% at 50% 104%, #c2492a 0%, #96201c 34%, rgba(116, 16, 25, 0) 72%), linear-gradient(#4a0b12, #650e16 60%, #741019); background-blend-mode: multiply, normal, normal; } .mg-earth { background: #2c070a; }
