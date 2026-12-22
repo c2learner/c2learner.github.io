@@ -136,7 +136,7 @@ window.LexiconPractice = function (X) {
         h('button', { class: 'btn lg', style: { marginTop: '18px' }, onclick: () => startChain(u.id) }, todo ? 'Start the practice' : 'Practise again')),
       h('div', { class: 'game-tiles' }, have.map(k => {
         const r = rec[u.id + ':' + k.id];
-        return h('button', { class: 'game-tile', style: { '--tint': 'linear-gradient(135deg,#0a84ff,#5e5ce6)' }, onclick: () => go(`#/cx/${u.id}/${k.id}`) },
+        return h('button', { class: 'game-tile', style: { '--tint': '#741019' }, onclick: () => go(`#/cx/${u.id}/${k.id}`) },
           h('span', { class: 'gi', 'aria-hidden': 'true' }, k.icon), h('span', { class: 'rec' }, r ? `Best ${r.best}%` : 'New'), h('h3', {}, k.name), h('p', {}, k.desc));
       }))));
   }

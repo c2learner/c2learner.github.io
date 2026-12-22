@@ -1,0 +1,27 @@
+# Brightword design (22 Dec 2026)
+
+An old magazine that scrolls. Warm, printed, a little cheeky. Never "Apple page", never gradients and emoji icons.
+
+## Colour
+Measured from Igor's reference posters (Documents/Claude/design pics).
+
+| Role | Light | Dark | From |
+|---|---|---|---|
+| Paper, `--bg` / `--bg2` | #efe7d8 / #e4dac8 (landing #d8cdbb) | #18100d / #221814 | Red Wine, Fragments of Legacy |
+| Ink, `--ink` / `--ink2` | #1d0b08 / #5c473c | #f3ead9 / #c6b5a0 | |
+| Oxblood, `--blue` (accent; old variable name kept) | #741019 | #9c1f28, text #eda184 | Red Wine, Maison Rouge |
+| Poppy | #c2341d | | Let it flow |
+| Felt green (games, watch) | #3b4a33 / #27331f | | Gamble Away |
+| Mustard | #cf9c3d | | Kit-Kat 1935 |
+
+Memory states: learning = poppy, young = mustard, mastered = green.
+
+## Type (all self-hosted in assets/fonts, Cyrillic included; Special Elite is Latin only)
+- Headlines: BW Serif = Roboto Serif, width 50, weight 850-900, optical size 144. Capitals on the landing, sentence case in the app.
+- Text: Onest. One accent word: Great Vibes (from the coffee-shop deck). Typed lines: Special Elite.
+
+## Rules
+- One huge object per section. It leans, leaves the edge and covers letters. No objects sitting straight in little squares.
+- Liquid glass only where something real lies under it: the nav, the word card, the sign-in sheet, the last buttons. Code: assets/glass.js. WebGL lens for pictures (all browsers), SVG displacement over live page content (Chrome only; Safari and Firefox get clear glass).
+- Scroll motion lives in one loop in assets/landing.js and is off under prefers-reduced-motion. App screens used daily stay still.
+- Pictures: Jan Davidsz. de Heem, Vase of Flowers, c. 1660 (NGA, public domain); watch, handset, typewriter, frame from Unsplash (free licence), cut out and recoloured. Do not publish the reference posters themselves.

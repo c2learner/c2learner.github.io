@@ -953,8 +953,19 @@ function revealOnScroll() {
   REVEAL_IO = REVEAL_IO || new IntersectionObserver(entries => { entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); REVEAL_IO.unobserve(en.target); } }); }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
   els.forEach((e, i) => { e.dataset.rv = '1'; e.style.transitionDelay = Math.min(i % 8, 6) * 0.05 + 's'; REVEAL_IO.observe(e); });
 }
-if ('MutationObserver' in window) new MutationObserver(() => { if (!REVEAL_RAF) REVEAL_RAF = requestAnimationFrame(() => { REVEAL_RAF = 0; revealOnScroll(); }); })
+if ('MutationObserver' in window) new MutationObserver(() => { if (!REVEAL_RAF) REVEAL_RAF = requestAnimationFrame(() => { REVEAL_RAF = 0; revealOnScroll(); dressWelcome(); }); })
   .observe(document.documentElement, { childList: true, subtree: true });
+
+/* every sign-in and set-up page: a sheet of liquid glass over the painting (glass.js) */
+let WELCOME = null;
+function dressWelcome() {
+  if (WELCOME && !WELCOME.page.isConnected) { WELCOME.ro.disconnect(); WELCOME.scene.stop(); WELCOME = null; }
+  const page = document.querySelector('.welcome'); if (!page || page.dataset.dressed || !window.BrightGlass) return;
+  page.dataset.dressed = '1'; const box = page.querySelector('.welcome-box'), pic = h('div', { class: 'bw-pic', 'aria-hidden': 'true' }); page.prepend(pic);
+  const scene = window.BrightGlass.scene(pic, { src: 'assets/img/bouquet.webp', tall: 'assets/img/bouquet-tall.webp', focus: [0, .5], focusTall: [.5, .1], lenses: () => [{ el: box, r: 38, rim: 36, dim: .52, blur: 2.4 }] });
+  const ro = new ResizeObserver(() => scene.draw()); ro.observe(box);
+  WELCOME = { page, scene, ro };
+}
 
 /* ================================================================ streak flame */
 const FLAME_TIERS = [
@@ -1113,57 +1124,8 @@ views.consent = () => {
 };
 /* ================================================================ the page for visitors who are not signed in */
 views.landing = toSignin => {
-  const go2 = mode => ev => { ev && ev.preventDefault(); toSignin(mode); };
-  const feat = (icon, title, text) => h('div', { class: 'land-feat reveal' }, h('div', { class: 'lf-icon', 'aria-hidden': 'true' }, icon), h('h3', {}, title), h('p', {}, text));
-  const step = (n, title, text) => h('div', { class: 'land-step reveal' }, h('span', { class: 'ls-n' }, n), h('h3', {}, title), h('p', {}, text));
-  const demo = h('div', { class: 'land-demo reveal', 'aria-hidden': 'true' },
-    h('div', { class: 'ld-top' }, h('span', { class: 'pill' }, 'Topic 3 · Idioms'), h('span', { class: 'muted small' }, '12 of 20')),
-    h('div', { class: 'ld-word' }, 'a far cry from'),
-    h('div', { class: 'ld-prons' }, h('span', { class: 'pill' }, '▶ UK'), h('span', { class: 'pill' }, '▶ US')),
-    h('div', { class: 'ld-def' }, 'very different from something'),
-    h('div', { class: 'ld-ex' }, 'The hotel was ', h('b', {}, 'a far cry from'), ' the photos on the website.'),
-    h('div', { class: 'ld-grade' }, h('span', { class: 'g-again' }, 'Again'), h('span', { class: 'g-hard' }, 'Hard'), h('span', { class: 'g-good' }, 'Good'), h('span', { class: 'g-easy' }, 'Easy')),
-    h('div', { class: 'ld-next muted small' }, 'Next review: in 4 days'));
-  return h('div', { class: 'landing' },
-    h('header', { class: 'land-nav' }, h('div', { class: 'container land-nav-in' },
-      h('div', { class: 'brand' }, h('span', { class: 'brand-mark' }, 'B'), h('span', { class: 'brand-name' }, 'Brightword')),
-      h('div', { class: 'row', style: { gap: '8px' } }, h('a', { class: 'btn plain sm', href: '#', onclick: go2('password') }, 'Sign in'), h('a', { class: 'btn sm', href: '#', onclick: go2('email') }, 'Get started')))),
-    h('section', { class: 'hero land-hero' },
-      heroTitle('Words that stay.', 'grad-text'),
-      h('p', { class: 'hero-sub' }, 'A home for English courses. Teachers build a course in minutes. Students learn with spaced repetition, games and speaking tasks — and remember the words for good.'),
-      h('div', { class: 'hero-cta' }, h('button', { class: 'btn lg', onclick: go2('email') }, 'Start free — 14 days'), h('button', { class: 'btn lg plain', onclick: go2('password') }, 'Sign in')),
-      h('p', { class: 'muted small', style: { marginTop: '14px' } }, 'For teachers and their students. Students never pay.')),
-    h('section', { class: 'section gray' }, h('div', { class: 'container land-split' },
-      h('div', {}, h('h2', { class: 'h2' }, 'Learning that sticks.'),
-        h('p', { class: 'lead' }, 'Every word comes back right before it would be forgotten. A few minutes a day, and the course stays in your head long after it ends — not just until the test.'),
-        h('ul', { class: 'land-list' }, h('li', {}, 'Meanings, examples and real UK/US recordings'), h('li', {}, 'Games and quick tests for every topic'), h('li', {}, 'A voice message to your teacher after every topic'), h('li', {}, 'A streak and a calendar that keep you going'))),
-      demo)),
-    h('section', { class: 'section' }, h('div', { class: 'container' },
-      h('div', { class: 'section-head' }, h('h2', { class: 'h2' }, 'For teachers.'), h('p', { class: 'lead' }, 'Stop making cards by hand. Spend the time on teaching.')),
-      h('div', { class: 'land-grid' },
-        feat('✍️', 'A course in minutes', 'Type the words — meanings, examples, transcription and recordings are filled in. Or import your set from Quizlet, Anki or your notes.'),
-        feat('🔗', 'One link for a whole group', 'Share a link in your channel. Students sign up and join by themselves; you approve each one, so a forwarded link costs you nothing.'),
-        feat('🎙️', 'Feedback your way', 'After every topic students send a voice message to your Telegram — or your assistant’s. You decide how long you check them.'),
-        feat('📈', 'See who really studies', 'Words learned, last activity and test results for every student, plus messages right on the site.'),
-        feat('🧩', 'Exercises in one click', 'Texts with gaps, multiple choice and key word transformations, built from the words of each topic.'),
-        feat('🎓', 'CPE and CAE practice', 'Reading & Use of English, Writing with instant checks and Speaking, in the real exam format.')))),
-    h('section', { class: 'section gray' }, h('div', { class: 'container' },
-      h('div', { class: 'section-head' }, h('h2', { class: 'h2' }, 'How it works.')),
-      h('div', { class: 'land-steps' },
-        step('1', 'Create a course', 'Split it into topics and add words, or import a ready set.'),
-        step('2', 'Share a link', 'One link per cohort or price option: with or without feedback.'),
-        step('3', 'Watch them learn', 'Students study every day; you see progress and get their voice messages.')))),
-    h('section', { class: 'section' }, h('div', { class: 'container' },
-      h('div', { class: 'section-head' }, h('h2', { class: 'h2' }, 'Simple prices.'), h('p', { class: 'lead' }, '14 days free with everything open. Then choose what fits.')),
-      h('div', { class: 'land-prices' },
-        h('div', { class: 'land-price reveal' }, h('div', { class: 'pc-name' }, 'Free'), h('div', { class: 'pc-price' }, '0 ₽'), h('p', { class: 'muted' }, 'Up to 2 students, forever.')),
-        h('div', { class: 'land-price reveal' }, h('div', { class: 'pc-name' }, 'Tutor'), h('div', { class: 'pc-price' }, 'from 590 ₽'), h('p', { class: 'muted' }, 'A month for 5, 10, 20 or 40 of your own students.')),
-        h('div', { class: 'land-price reveal on' }, h('div', { class: 'pc-name' }, 'Author'), h('div', { class: 'pc-price' }, '200 ₽'), h('p', { class: 'muted' }, 'Per student who joins your course. No monthly fee, no limit.'))))),
-    h('section', { class: 'section gray land-final' }, h('div', { class: 'container', style: { textAlign: 'center' } },
-      h('h2', { class: 'h2' }, 'Ready to try?'),
-      h('p', { class: 'lead', style: { margin: '14px auto 0' } }, 'Create an account, then choose: I’m a teacher or I’m a student.'),
-      h('div', { class: 'hero-cta' }, h('button', { class: 'btn lg', onclick: go2('email') }, 'Create an account'), h('button', { class: 'btn lg plain', onclick: go2('password') }, 'I already have one')))),
-    h('footer', { class: 'foot' }, 'Brightword · English for teachers and students · ', h('a', { href: '#/privacy' }, 'Политика конфиденциальности'), ' · ', h('a', { href: '#/consent' }, 'Согласие на обработку данных')));
+  const go2 = mode => ev => { if (ev) ev.preventDefault(); toSignin(mode); };
+  return window.BrightLanding({ h, start: go2('email'), signIn: go2('password'), speak: (t, acc) => speakTTS(t, acc.toLowerCase()) });   /* landing.js */
 };
 views.signin = (onDone, start, onBack) => {
   const C = window.LEXICON_CONFIG || {};
@@ -1644,15 +1606,15 @@ function startTest(uid, n) {
 
 /* ================================================================ games */
 const GAMES = [
-  { id: 'match', name: 'Match Rush', icon: '🧩', tint: 'linear-gradient(135deg,#5e5ce6,#bf5af2)', desc: 'Pair each word with its definition. Three rounds against the clock.', min: 3, rec: 'time' },
-  { id: 'meteor', name: 'Meteor Shower', icon: '☄️', tint: 'linear-gradient(135deg,#ff375f,#ff9f0a)', desc: 'Words fall from the sky. Catch the one that fits the definition before it lands.', min: 4, rec: 'score' },
-  { id: 'speed', name: 'True or False', icon: '⚡', tint: 'linear-gradient(135deg,#ff9f0a,#ffd60a)', desc: 'Sixty seconds. Does this definition belong to this word? Arrow keys work too.', min: 4, rec: 'score' },
-  { id: 'quiz', name: 'Quiz Show', icon: '🎤', tint: 'linear-gradient(135deg,#0a84ff,#64d2ff)', desc: 'Ten questions, fifteen seconds each, one 50:50 lifeline. Faster answers score more.', min: 4, rec: 'score' },
-  { id: 'test', name: 'Classic Test', icon: '📝', tint: 'linear-gradient(135deg,#30d158,#66d4cf)', desc: 'Calm multiple choice with five options, no timer and a full review at the end.', min: 4, rec: 'pct' },
-  { id: 'memory', name: 'Memory Pairs', icon: '🃏', tint: 'linear-gradient(135deg,#bf5af2,#ff375f)', desc: 'Flip the cards and find each word with its definition.', min: 3, rec: 'time' },
-  { id: 'scramble', name: 'Word Builder', icon: '🔤', tint: 'linear-gradient(135deg,#64d2ff,#5e5ce6)', desc: 'Read the definition and rebuild the missing word from scrambled letters.', min: 2, rec: 'score' },
-  { id: 'context', name: 'Context Clue', icon: '🔎', tint: 'linear-gradient(135deg,#ffd60a,#30d158)', desc: 'Read a real sentence with a gap and choose the word that fits.', min: 4, rec: 'score' },
-  { id: 'gap', name: 'Gap Hunter', icon: '✍️', tint: 'linear-gradient(135deg,#ff453a,#bf5af2)', desc: 'Type the missing word. Three lives. Build the longest streak.', min: 2, rec: 'score' },
+  { id: 'match', name: 'Match Rush', icon: '', tint: '#cf9c3d', tc: '#1d0b08', pic: 'fly', rot: '-14deg', desc: 'Pair each word with its definition. Three rounds against the clock.', min: 3, rec: 'time' },
+  { id: 'meteor', name: 'Meteor Shower', icon: '', tint: '#1d0b08', tc: '#f3ead9', pic: 'poppy', rot: '14deg', desc: 'Words fall from the sky. Catch the one that fits the definition before it lands.', min: 4, rec: 'score' },
+  { id: 'speed', name: 'True or False', icon: '', tint: '#c2341d', tc: '#fff6e6', pic: 'watch', rot: '12deg', desc: 'Sixty seconds. Does this definition belong to this word? Arrow keys work too.', min: 4, rec: 'score' },
+  { id: 'quiz', name: 'Quiz Show', icon: '', tint: '#e4d2b0', tc: '#1d0b08', pic: 'phone', rot: '-8deg', desc: 'Ten questions, fifteen seconds each, one 50:50 lifeline. Faster answers score more.', min: 4, rec: 'score' },
+  { id: 'test', name: 'Classic Test', icon: '', tint: '#3b4a33', tc: '#f3ead9', pic: 'frame', rot: '9deg', desc: 'Calm multiple choice with five options, no timer and a full review at the end.', min: 4, rec: 'pct' },
+  { id: 'memory', name: 'Memory Pairs', icon: '', tint: '#741019', tc: '#f3ead9', pic: 'rose', rot: '-6deg', desc: 'Flip the cards and find each word with its definition.', min: 3, rec: 'time' },
+  { id: 'scramble', name: 'Word Builder', icon: '', tint: '#e0b9a2', tc: '#1d0b08', pic: 'typewriter', rot: '0deg', desc: 'Read the definition and rebuild the missing word from scrambled letters.', min: 2, rec: 'score' },
+  { id: 'context', name: 'Context Clue', icon: '', tint: '#5c6f4a', tc: '#fff6e6', pic: 'fly2', rot: '10deg', desc: 'Read a real sentence with a gap and choose the word that fits.', min: 4, rec: 'score' },
+  { id: 'gap', name: 'Gap Hunter', icon: '', tint: '#8f2a1f', tc: '#fff6e6', pic: 'tulip', rot: '-22deg', desc: 'Type the missing word. Three lives. Build the longest streak.', min: 2, rec: 'score' },
 ];
 const GBY = Object.fromEntries(GAMES.map(g => [g.id, g]));
 const recKey = (gid, units) => gid + ':' + units.join(',');
@@ -1668,8 +1630,8 @@ function saveRecord(g, units, val) {
   return { better, best: better ? val : prev };
 }
 function gameTiles(units, back) {
-  return h('div', { class: 'game-tiles' }, GAMES.map(g => h('button', { class: 'game-tile reveal', style: { '--tint': g.tint }, onclick: () => go(`#/play/${g.id}/${units.join(',')}?back=${encodeURIComponent(back)}`) },
-    h('span', { class: 'gi', 'aria-hidden': 'true' }, g.icon), h('span', { class: 'rec' }, recordText(g, units)), h('h3', {}, g.name), h('p', {}, g.desc))));
+  return h('div', { class: 'game-tiles' }, GAMES.map(g => h('button', { class: 'game-tile reveal', style: { '--tint': g.tint, '--tc': g.tc, '--r': g.rot }, onclick: () => go(`#/play/${g.id}/${units.join(',')}?back=${encodeURIComponent(back)}`) },
+    h('img', { class: 'gp', src: `assets/img/${g.pic}.webp`, alt: '', loading: 'lazy', draggable: 'false' }), h('span', { class: 'rec' }, recordText(g, units)), h('h3', {}, g.name), h('p', {}, g.desc))));
 }
 views.games = () => {
   if (!Array.isArray(S.gameUnits)) { const st = startedUnits(); S.gameUnits = st.length ? st.slice(0, 12) : [queue()[0]]; }
@@ -1709,7 +1671,7 @@ function gameFrame(g, units, back, hud) {
   const page = h('div', { class: 'game-page' },
     h('div', { class: 'game-top' }, h('div', { class: 'game-top-in' },
       h('button', { class: 'xbtn', title: 'Exit game (Esc)', 'aria-label': 'Exit game', onclick: exit }, '✕'),
-      h('div', { class: 'game-title' }, g.icon + ' ' + g.name, h('small', {}, unitsLabel(units))), hud || null)),
+      h('div', { class: 'game-title' }, g.name, h('small', {}, unitsLabel(units))), hud || null)),
     body);
   return { page, body, exit };
 }
@@ -1718,8 +1680,7 @@ function gameEnd(F, g, units, big, sub, recVal, again) {
   const r = recVal == null ? null : saveRecord(g, units, recVal);
   setKeys(ev => { if (ev.key === 'Escape') F.exit(); else if (ev.key === 'Enter') again(); });
   clear(F.body).append(h('div', { class: 'q-card center' },
-    h('div', { class: 'big-emoji' }, r && r.better ? '🏆' : g.icon),
-    h('h2', { class: 'h2' }, big), h('p', { class: 'muted' }, sub + (r ? (r.better ? ' New record.' : ` Record: ${g.rec === 'time' ? r.best.toFixed(1) + ' s' : g.rec === 'pct' ? r.best + '%' : r.best}.`) : '')),
+        h('h2', { class: 'h2' }, big), h('p', { class: 'muted' }, sub + (r ? (r.better ? ' New record.' : ` Record: ${g.rec === 'time' ? r.best.toFixed(1) + ' s' : g.rec === 'pct' ? r.best + '%' : r.best}.`) : '')),
     h('div', { class: 'row', style: { justifyContent: 'center', marginTop: '18px' } }, h('button', { class: 'btn', onclick: again }, 'Play again'), h('button', { class: 'btn plain', onclick: F.exit }, 'Back to games'))));
 }
 views.play = (gid, unitStr, back) => {
@@ -1981,8 +1942,8 @@ GAME_IMPL.scramble = (g, units, pool, back) => {
     const undo = () => { if (done) return; built.pop(); draw(); msg.textContent = ''; };
     const check = () => {
       const w = built.map(b => b.ch).join('');
-      if (w === word) { done = true; solved++; logW(false); score += Math.max(2, 10 - hints * 3); scoreEl.textContent = score; msg.textContent = 'Correct!'; msg.style.color = '#30d158'; later(() => { i++; nextQ(); }, 900); }
-      else { tries.push(w); msg.textContent = 'Not this order — tap ⌫ and try again.'; msg.style.color = '#ff453a'; }
+      if (w === word) { done = true; solved++; logW(false); score += Math.max(2, 10 - hints * 3); scoreEl.textContent = score; msg.textContent = 'Correct!'; msg.style.color = 'var(--ok)'; later(() => { i++; nextQ(); }, 900); }
+      else { tries.push(w); msg.textContent = 'Not this order — tap ⌫ and try again.'; msg.style.color = 'var(--no)'; }
     };
     const hint = () => { if (done) return; hints++; built = []; const used = new Set(); for (let p = 0; p <= Math.min(hints, word.length - 1) - 1 + 1 && p < word.length; p++) { const k = letters.findIndex((c, idx) => c === word[p] && !used.has(idx)); used.add(k); built.push({ ch: word[p], k }); } draw(); if (built.length === word.length) check(); };
     const reveal = () => { if (done) return; done = true; logW(true); built = word.split('').map((ch, p) => ({ ch, k: -1 - p })); draw(); msg.textContent = 'The word was “' + word + '”.'; msg.style.color = ''; later(() => { i++; nextQ(); }, 1500); };
