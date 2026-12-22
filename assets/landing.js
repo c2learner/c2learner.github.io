@@ -134,12 +134,12 @@ void main(){
       h('div', { class: 'tw-stage' }, was.el, now.el, roll, h('div', { class: 'tw-img' }, img('typewriter', '', 'A red typewriter with a sheet of paper in it', 2200, 1627)), h('div', { class: 'tw-dark', 'data-tone': 'dark' })));
 
     /* ---------- 5 phone ---------- */
-    /* a voice message about Brightword, 34 seconds, in a generated voice. The bars are the loudness of the recording itself */
-    const LOUD = [15, 14, 24, 14, 21, 11, 23, 16, 14, 24, 21, 15, 23, 16, 22, 19, 19, 21, 10, 20, 6, 22, 5, 16, 12, 19, 16, 17, 13, 14, 19, 16], LEN = 34.1;
-    const bars = LOUD.map(v => h('i', { style: { height: v + 'px' } })), vt = h('span', { class: 'vm-t' }, '0:34'), vb = h('span', { class: 'vm-b' }, h('i', { class: 'tri' }));
+    /* a voice message about Brightword, 42 seconds, in a generated voice. The bars are the loudness of the recording itself */
+    const LOUD = [19, 17, 17, 11, 21, 19, 9, 24, 14, 20, 6, 14, 22, 18, 10, 19, 14, 21, 20, 19, 16, 22, 17, 12, 21, 24, 19, 9, 13, 23, 19, 10], LEN = 42;
+    const bars = LOUD.map(v => h('i', { style: { height: v + 'px' } })), vt = h('span', { class: 'vm-t' }, '0:42'), vb = h('span', { class: 'vm-b' }, h('i', { class: 'tri' }));
     let msg = null, vmT = 0;
-    const vmDraw = () => { const at = msg ? msg.currentTime : 0, on = !!msg && !msg.paused, k = at / LEN * bars.length; bars.forEach((x, i) => x.classList.toggle('on', i < k)); vt.textContent = '0:' + String(Math.max(0, Math.round(on || at ? at : 34))).padStart(2, '0'); vm.classList.toggle('playing', on); vm.setAttribute('aria-label', on ? 'Pause the voice message' : 'Play a voice message, 34 seconds'); clearTimeout(vmT); if (on) vmT = setTimeout(vmDraw, 90); };
-    const vm = h('button', { class: 'bw-vm', type: 'button', 'aria-label': 'Play a voice message, 34 seconds', onclick: () => { if (!msg) { msg = new Audio('assets/audio/about-brightword.mp3'); msg.onended = () => { msg.currentTime = 0; vmDraw(); }; msg.onpause = msg.onplay = vmDraw; } if (msg.paused) { if (voice) voice.pause(); msg.play().catch(() => {}); } else msg.pause(); } }, vb, h('span', { class: 'vm-w', 'aria-hidden': 'true' }, bars), vt);
+    const vmDraw = () => { const at = msg ? msg.currentTime : 0, on = !!msg && !msg.paused, k = at / LEN * bars.length; bars.forEach((x, i) => x.classList.toggle('on', i < k)); vt.textContent = '0:' + String(Math.max(0, Math.round(on || at ? at : 42))).padStart(2, '0'); vm.classList.toggle('playing', on); vm.setAttribute('aria-label', on ? 'Pause the voice message' : 'Play a voice message, 42 seconds'); clearTimeout(vmT); if (on) vmT = setTimeout(vmDraw, 90); };
+    const vm = h('button', { class: 'bw-vm', type: 'button', 'aria-label': 'Play a voice message, 42 seconds', onclick: () => { if (!msg) { msg = new Audio('assets/audio/about-brightword.mp3'); msg.onended = () => { msg.currentTime = 0; vmDraw(); }; msg.onpause = msg.onplay = vmDraw; } if (msg.paused) { if (voice) voice.pause(); msg.play().catch(() => {}); } else msg.pause(); } }, vb, h('span', { class: 'vm-w', 'aria-hidden': 'true' }, bars), vt);
     const phone = h('div', { class: 'bw-phone' }, img('phone', '', '', 900, 1559), vm);
     const talk = h('section', { class: 'bw-talk', 'data-tone': 'light' }, phone, h('div', { class: 'bw-talk-t' }, h('h2', { class: 'bw-h2' }, 'They speak', h('br'), 'you ', h('em', {}, 'listen')),
       h('p', {}, 'After every topic students record a voice message and send it to your Telegram, or your assistant’s. You decide how long you check them.')));
