@@ -37,3 +37,4 @@ Memory states: learning = poppy, young = mustard, mastered = green.
 - **Hero height.** The headline is sized from the window height minus 236px, which is kept for the lede.
 - **Games.** The same wine as the greeting, a paper card, wine text and wine buttons. Green only marks a right answer.
 - **Voice message** on the front page is `assets/audio/about-brightword.mp3`, generated with MiniMax and credited in the footer.
+- **Front page** is wine, oxblood and paper too. No green or yellow surfaces.

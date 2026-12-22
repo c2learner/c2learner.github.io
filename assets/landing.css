@@ -152,3 +152,11 @@
 .inked, .inked * { color: transparent !important; text-shadow: none !important; } .bw .inked::selection { color: transparent; background: rgba(194, 52, 29, .45); }
 .glasscard { z-index: 2; }
 .bw-watch.flat { object-fit: contain; padding: 12svh 0 8svh; }
+
+/* wine and paper only: the last green and yellow surfaces */
+.bw-melt { background: var(--wine); } .bw-watch { filter: drop-shadow(-22px 34px 26px rgba(30, 3, 6, .6)); } .bw-melt-t .b { color: #f0cfae; }
+.tw-card.now { background: var(--wine); color: var(--cream); }
+.fill { border-bottom-color: #f0cfae; } .on .fill { color: #f0cfae; }
+.fr-speak { background: #4a0b12; } .fr-form { background: #dcc3a3; color: var(--wine); }
+.bw-prices { background: var(--wine); color: var(--cream); } .pr { color: var(--cream); border-top-color: rgba(243, 234, 217, .55); } .pr:last-child { border-bottom-color: rgba(243, 234, 217, .55); } .pr::before { background: var(--cream); }
+@media (hover: hover) and (pointer: fine) { .pr:hover { color: var(--wine); } }

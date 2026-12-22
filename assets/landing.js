@@ -165,7 +165,7 @@ void main(){
 
     /* ---------- 8 prices ---------- */
     const price = (n, p, u, t) => h('button', { class: 'pr', type: 'button', onclick: start }, h('span', { class: 'pr-n' }, n), h('span', { class: 'pr-p' }, p, u ? h('small', {}, u) : null), h('span', { class: 'pr-t' }, t));
-    const prices = h('section', { class: 'bw-prices', id: 'bw-prices', 'data-tone': 'light' }, h('div', { class: 'pr-head' }, h('h2', { class: 'bw-h2' }, 'Simple prices'), h('p', {}, '14 days free with everything open. Then choose what fits.')),
+    const prices = h('section', { class: 'bw-prices', id: 'bw-prices', 'data-tone': 'dark' }, h('div', { class: 'pr-head' }, h('h2', { class: 'bw-h2' }, 'Simple prices'), h('p', {}, '14 days free with everything open. Then choose what fits.')),
       h('div', { class: 'pr-list' }, price('Free', '0 ₽', '', 'Up to 2 students, forever.'), price('Tutor', 'from 590 ₽', 'a month', 'For 5, 10, 20 or 40 of your own students.'), price('Author', '200 ₽', 'a student', 'Paid once for each student who joins your course. No monthly fee, no limit.')));
 
     /* ---------- 9 end ---------- */
