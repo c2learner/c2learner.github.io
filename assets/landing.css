@@ -32,14 +32,14 @@
 
 /* 1 hero */
 .bw-hero { height: max(100svh, 640px); overflow: clip; overflow-clip-margin: 60vh; z-index: 1; }
-.bw-h1 { position: absolute; inset: 0; font: 900 min(21.4vw, calc((max(100svh, 640px) - 236px) / 2.12))/.74 var(--serif); letter-spacing: -.004em; text-transform: uppercase; color: var(--wine); }
+.bw-h1 { position: absolute; inset: 0; font: 900 min(21.4vw, calc((max(100svh, 640px) - 196px - 8svh) / 2.12))/.74 var(--serif); letter-spacing: -.004em; text-transform: uppercase; color: var(--wine); }
 .bw-h1 .l { position: absolute; white-space: nowrap; will-change: transform; }
 .bw-h1 .h1a { left: calc(var(--edge) - .035em); top: .60em; }
 .bw-h1 .h1b { right: calc(var(--edge) - .02em); top: 1.40em; }
 .bw-hang { position: absolute; z-index: 2; right: -2.5vw; top: 0; width: min(43vw, 68svh); transform-origin: 14% -10%; pointer-events: none; }
 .bw-poppy { display: block; width: 100%; height: auto; margin-top: -55%; transform-origin: 15% 5%; will-change: transform; filter: drop-shadow(-14px 26px 22px rgba(44, 7, 10, .30)); }
 .bw-fly { position: absolute; z-index: 3; left: 33vw; top: 13svh; width: clamp(70px, 8vw, 132px); height: auto; filter: drop-shadow(-5px 12px 8px rgba(44, 7, 10, .28)); }
-.bw-lede { position: absolute; z-index: 4; left: var(--edge); bottom: clamp(26px, 4.6vh, 54px); max-width: 520px; } .bw-lede p { font-size: clamp(17px, 1.32vw, 21px); line-height: 1.42; margin-bottom: 20px; font-weight: 450; }
+.bw-lede { position: absolute; z-index: 4; left: var(--edge); bottom: clamp(26px, 4.6vh, 54px); max-width: 31em; font-size: clamp(17px, 1.32vw, 21px); } .bw-lede p { font-size: clamp(17px, 1.32vw, 21px); line-height: 1.42; margin-bottom: 20px; font-weight: 450; }
 .bw-note { font-weight: 500; }
 @keyframes let-down { from { transform: translateY(-105%) rotate(-7deg); } 62% { transform: translateY(1.5%) rotate(2.4deg); } 82% { transform: translateY(-.4%) rotate(-.8deg); } to { transform: none; } }
 @keyframes land-on { from { transform: translate(-30vw, -30vh) rotate(-50deg); opacity: 0; } 25% { opacity: 1; } to { transform: none; } }

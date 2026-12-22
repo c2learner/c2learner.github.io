@@ -34,7 +34,7 @@ Memory states: learning = poppy, young = mustard, mastered = green.
 - **Third typeface.** "BW Hand" (Cormorant Italic) for captions under frames and examples on typed cards. Nowhere else.
 - **The watch** melts straight down in one wide lobe, never sideways, and is wound back. Narrow drips tear the numerals.
 - **Voices on the front page** are recordings of people in `assets/audio` (Wikimedia Commons, credited in the footer). A new phrase there needs a real UK and a real US recording.
-- **Hero height.** The headline is sized from the window height minus 236px, which is kept for the lede.
+- **Hero height.** The headline is sized from the window height minus 196px and 8%, which is kept for the lede.
 - **Games.** The same wine as the greeting, a paper card, wine text and wine buttons. Green only marks a right answer.
 - **Voice message** on the front page is `assets/audio/about-brightword.mp3`, generated with MiniMax and credited in the footer.
 - **Front page** is wine, oxblood and paper too. No green or yellow surfaces.
