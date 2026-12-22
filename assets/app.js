@@ -613,11 +613,20 @@ function heroTitle(text, cls) {
   return h('h1', { class: 'hero-title ' + (cls || '') }, words.map((w, i) => [h('span', { class: 'w', style: { animationDelay: (0.08 * i) + 's' } }, w), i < words.length - 1 ? ' ' : '']));
 }
 /* a coloured poster at the top of a page: flat colour, big type on the left, one large object hanging in from the right */
-const PICS = { fly: [287, 220], fly2: [168, 183], frame: [874, 1038], phone: [900, 1559], poppy: [1122, 1533], rose: [484, 440], tulip: [1001, 978], 'tulip-stem': [450, 2000], typewriter: [2200, 1627], watch: [900, 1129] };
-const picture = (n, cls) => h('img', { class: cls, src: `assets/img/${n}.webp`, width: PICS[n][0], height: PICS[n][1], alt: '', decoding: 'async', draggable: 'false' });
+const PICS = { fly: [287, 220], fly2: [168, 183], frame: [874, 1038], phone: [900, 1559], poppy: [1122, 1533], rose: [484, 440], 'tulip-hang': [602, 1176], 'tulip-cut': [444, 1354], 'tulip-stem': [450, 2000], 'tulip-pink': [356, 1278], 'tulip-pale': [385, 1528], typewriter: [2200, 1627], watch: [900, 1129] };
+const picture = (n, cls) => n === 'watch' ? liveWatch(cls) : h('img', { class: cls, src: `assets/img/${n}.webp`, width: PICS[n][0], height: PICS[n][1], alt: '', decoding: 'async', draggable: 'false' });
+/* the pocket watch has no hands in the photograph, so they are drawn on top and show the real time */
+function liveWatch(cls) {
+  const hand = (c, l, w) => `<path class="${c}" d="M-${w * .32} 40L-${w * .3} -${l * .5}C-${w} -${l * .6} -${w} -${l * .7} 0 -${l}C${w} -${l * .7} ${w} -${l * .6} ${w * .3} -${l * .5}L${w * .32} 40Z"/>`;
+  const el = h('span', { class: cls + ' is-watch' }, h('img', { src: 'assets/img/watch.webp', width: 900, height: 1129, alt: '', draggable: 'false' }), h('i', { class: 'hands' }));
+  el.lastChild.innerHTML = `<svg viewBox="0 0 900 1129" aria-hidden="true"><g transform="translate(449 878)"><path class="hs" d="M-2.5 22L-1.5 -78L1.5 -78L2.5 22Z"/></g><g transform="translate(449 687)">${hand('hh', 172, 17)}${hand('hm', 262, 13)}<circle r="22"/></g></svg>`;
+  const [hs, hh, hm] = el.querySelectorAll('path'); let seen = false;
+  const tick = () => { if (el.isConnected) seen = true; else if (seen) return; const d = new Date(), s = d.getSeconds(), m = d.getMinutes() + s / 60, H = d.getHours() % 12 + m / 60; hh.setAttribute('transform', `rotate(${H * 30})`); hm.setAttribute('transform', `rotate(${m * 6})`); hs.setAttribute('transform', `rotate(${s * 6})`); setTimeout(tick, 1000); };
+  tick(); return el;
+}
 const poster = (tone, pic, ...body) => h('section', { class: `hero poster p-${tone} o-${pic}` }, picture(pic, 'po'), h('div', { class: 'poster-in' }, body));
 /* the colour of Today follows the clock */
-const dayTone = () => { const hr = new Date().getHours(); return hr < 5 ? ['ink', 'watch'] : hr < 12 ? ['mustard', 'poppy'] : hr < 18 ? ['felt', 'poppy'] : ['wine', 'tulip-stem']; };
+const dayTone = () => { const hr = new Date().getHours(); return hr < 5 ? ['ink', 'watch'] : hr < 12 ? ['blush', 'poppy'] : hr < 18 ? ['wine', 'poppy'] : ['wine', 'tulip-cut']; };
 function modal(build, cls) {
   const bg = h('div', { class: 'modal-bg', onclick: ev => { if (ev.target === bg) bg.remove(); } });
   const box = h('div', { class: 'modal ' + (cls || ''), role: 'dialog', 'aria-modal': 'true' });
@@ -1241,7 +1250,7 @@ views.today = () => {
   const n = chunkSize(null), dn = isDest() ? DEST.next() : null;
   return shell('#/',
     poster(...dayTone(),
-      heroTitle(`${greetWord()}, ${firstName()}.`),
+      h('i', { class: 'mid' }), heroTitle(`${greetWord()}, ${firstName()}.`),
       h('p', { class: 'hero-sub' }, sub),
       h('div', { class: 'hero-cta' },
         dueN ? h('button', { class: 'btn lg', onclick: () => startReview(null) }, `Start reviews`) : null,
@@ -1430,7 +1439,7 @@ views.units = () => {
       hits.length ? h('div', { class: 'tablewrap' }, wordTable(hits.map(e => e.id), { showUnit: true })) : null));
   });
   return shell('#/units',
-    poster('felt', 'rose', isCourse() ? heroTitle(BOOK.title) : heroTitle(`${UNITS.length} units. One book.`), h('p', { class: 'hero-sub' }, isCourse() ? `${UNITS.length} topic${UNITS.length === 1 ? '' : 's'}, ${ALL.length} words and phrases${BOOK.course.teacher ? ' · by ' + BOOK.course.teacher : ''}.` : `${ALL.length.toLocaleString('en-GB')} words and phrases, from adjectives of character to phrasal verbs with “take”.`),
+    poster('wine', 'rose', isCourse() ? heroTitle(BOOK.title) : heroTitle(`${UNITS.length} units. One book.`), h('p', { class: 'hero-sub' }, isCourse() ? `${UNITS.length} topic${UNITS.length === 1 ? '' : 's'}, ${ALL.length} words and phrases${BOOK.course.teacher ? ' · by ' + BOOK.course.teacher : ''}.` : `${ALL.length.toLocaleString('en-GB')} words and phrases, from adjectives of character to phrasal verbs with “take”.`),
       h('div', { style: { marginTop: '34px' } }, search)),
     results,
     h('section', { class: 'section gray', style: { paddingTop: '8px' } }, h('div', { class: 'container' },
@@ -1616,7 +1625,7 @@ const GAMES = [
   { id: 'memory', name: 'Memory Pairs', icon: '', tint: '#741019', tc: '#f3ead9', pic: 'rose', rot: '-6deg', desc: 'Flip the cards and find each word with its definition.', min: 3, rec: 'time' },
   { id: 'scramble', name: 'Word Builder', icon: '', tint: '#e0b9a2', tc: '#1d0b08', pic: 'typewriter', rot: '0deg', desc: 'Read the definition and rebuild the missing word from scrambled letters.', min: 2, rec: 'score' },
   { id: 'context', name: 'Context Clue', icon: '', tint: '#5c6f4a', tc: '#fff6e6', pic: 'fly2', rot: '10deg', desc: 'Read a real sentence with a gap and choose the word that fits.', min: 4, rec: 'score' },
-  { id: 'gap', name: 'Gap Hunter', icon: '', tint: '#8f2a1f', tc: '#fff6e6', pic: 'tulip', rot: '-22deg', desc: 'Type the missing word. Three lives. Build the longest streak.', min: 2, rec: 'score' },
+  { id: 'gap', name: 'Gap Hunter', icon: '', tint: '#8f2a1f', tc: '#fff6e6', pic: 'tulip-hang', rot: '7deg', desc: 'Type the missing word. Three lives. Build the longest streak.', min: 2, rec: 'score' },
 ];
 const GBY = Object.fromEntries(GAMES.map(g => [g.id, g]));
 const recKey = (gid, units) => gid + ':' + units.join(',');
@@ -1729,48 +1738,76 @@ GAME_IMPL.match = (g, units, pool, back) => {
   return F.page;
 };
 
+/* Meteor Shower: words fall burning out of a night sky onto a garden. The three tulips are the three lives:
+   a meteor that lands, or a wrong catch, burns one of them down. */
 GAME_IMPL.meteor = (g, units, pool, back) => {
-  const scoreEl = h('b', {}, '0'), livesEl = h('span', {}, '♥♥♥');
+  const scoreEl = h('b', {}, '0'), livesEl = h('span', {}, '♥♥♥'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const F = gameFrame(g, units, back, h('div', { class: 'hud' }, livesEl, scoreEl));
-  const sky = h('div', { class: 'sky' }), clue = h('div', { class: 'clue' }), ground = h('div', { class: 'ground' });
-  sky.append(clue, ground);
-  F.body.append(h('p', { class: 'muted center', style: { marginTop: 0 } }, 'Catch the word that matches the definition before it hits the ground.'), sky);
-  let score = 0, lives = 3, speed = 34, streakN = 0, rounds = 0, bubbles = [], target = null, last = 0, busy = false; const wrongM = [];
-  const myToken = LIVE.token;
-  const setLives = () => { livesEl.textContent = '♥'.repeat(Math.max(0, lives)) + '♡'.repeat(Math.max(0, 3 - lives)); };
+  const cv = h('canvas', { 'aria-hidden': 'true' }), clue = h('div', { class: 'mg-clue', role: 'status' });
+  const garden = ['tulip-stem', 'tulip-pink', 'tulip-pale'].map((n, i) => h('div', { class: 'mg-fl f' + i }, picture(n, '')));
+  const sky = h('div', { class: 'mg' }, cv, garden, h('div', { class: 'mg-earth' }, h('span', {}, 'Catch the right word before it lands in the garden.')), clue);
+  F.body.append(sky);
+  let score = 0, lives = 3, speed = 40, streakN = 0, rounds = 0, bubbles = [], target = null, last = 0, busy = false, over = false; const wrongM = [];
+  const myToken = LIVE.token, c = cv.getContext('2d'); let W = 0, H = 0, sparks = [];
+  const stars = Array.from({ length: 90 }, () => [Math.random(), Math.random() ** 1.3 * .8, Math.random() * 1.1 + .4, Math.random() * 6]);
+  const spark = (x, y, n, pow, cols) => { if (calm) n = Math.min(n, 8); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = pow * (.25 + Math.random()); sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - pow * .3, r: 1 + Math.random() * 2.6, t: 0, d: .5 + Math.random() * .7, c: cols[i % cols.length] }); } };
+  const ember = ['255,176,92', '214,64,34'].map(rgb => { const e = document.createElement('canvas'); e.width = e.height = 64; const x = e.getContext('2d'), q = x.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, `rgba(${rgb},1)`); q.addColorStop(.35, `rgba(${rgb},.5)`); q.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = q; x.fillRect(0, 0, 64, 64); return e; });
+  const EMBER = ['#ffd38a', '#f2843f', '#d8432e'], PETAL = ['#f3ead9', '#e2b04e', '#e58f7c'];
+  /* a life is a flower: the one nearest to the hit burns down */
+  const lose = x => {
+    streakN = 0; lives--; livesEl.textContent = '♥'.repeat(Math.max(0, lives)) + '♡'.repeat(Math.max(0, 3 - lives));
+    const at = e => { const r = e.getBoundingClientRect(), s = sky.getBoundingClientRect(); return [r.left - s.left + r.width / 2, r.top - s.top + r.height * .3]; };
+    const f = garden.filter(e => !e.classList.contains('burnt')).sort((m, n) => Math.abs(at(m)[0] - x) - Math.abs(at(n)[0] - x))[0];
+    if (f) { const [fx, fy] = at(f); spark(fx, fy, 46, 190, EMBER); f.style.setProperty('--fall', (fx < x ? -78 : 78) + 'deg'); f.classList.add('burnt'); }
+    if (lives <= 0 && !over) { over = true; busy = true; bubbles.forEach(b => { b.el.disabled = true; }); later(end, 1100); return true; }
+    return false;
+  };
   const spawn = () => {
-    bubbles.forEach(b => b.el.remove()); bubbles = []; busy = false;
+    if (over) return; bubbles.forEach(b => b.el.remove()); bubbles = []; busy = false;
     target = pool[Math.floor(Math.random() * pool.length)];
     const opts = shuffle([target].concat(distractors(target, 'head', Math.min(3, pool.length - 1), pool)));
     clue.textContent = clip(quizDef(target), 140);
-    const narrow = sky.clientWidth < 600;
-    const lanes = narrow ? [27, 73, 27, 73] : shuffle([14, 38, 62, 86]);
-    const top0 = clue.offsetHeight + 8;
-    const order = shuffle(opts);
-    order.forEach((id, i) => {
-      const el = h('button', { class: 'meteor', style: { left: lanes[i] + '%', top: '0px', maxWidth: narrow ? '44%' : '23%' } }, E(id).head);
-      const b = { id, el, y: narrow ? top0 - Math.floor(i / 2) * 70 - (i % 2) * 30 : top0 - Math.random() * 60, v: speed * (narrow ? 1 : 0.85 + Math.random() * 0.4) };
-      el.onclick = () => hit(b);
-      sky.append(el); bubbles.push(b);
+    if (!calm) clue.animate([{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.23,1,.32,1)' });
+    const narrow = sky.clientWidth < 600, lanes = narrow ? [26, 72, 26, 72] : shuffle([13, 37, 61, 85]), top0 = clue.offsetTop + clue.offsetHeight + 14;
+    shuffle(opts).forEach((id, i) => {
+      const el = h('button', { class: 'mg-rock k' + i, type: 'button' }, E(id).head);
+      const b = { id, el, lane: lanes[i] / 100, drift: narrow ? .10 : .26, y: narrow ? top0 - Math.floor(i / 2) * 92 - (i % 2) * 34 : top0 - Math.random() * 70, v: speed * (narrow ? 1 : .85 + Math.random() * .4) };
+      el.onclick = () => hit(b); sky.append(el); b.w = el.offsetWidth; b.h = el.offsetHeight; bubbles.push(b);
     });
   };
+  const posX = b => clamp01(b.lane * W + b.drift * (H * .62 - b.y), b.w / 2 + 10, W - b.w / 2 - 10);
+  const clamp01 = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const hit = b => {
-    if (busy) return;
-    if (b.id === target) { busy = true; streakN++; score += 10 + Math.min(20, streakN * 2); scoreEl.textContent = score; b.el.classList.add('hit'); speed += 3; rounds++; later(spawn, 380); }
-    else { b.el.classList.add('miss'); streakN = 0; lives--; setLives(); b.el.disabled = true; wrongM.push({ id: target, q: quizDef(target), yours: E(b.id).head, right: E(target).head, noMeaning: true }); if (lives <= 0) end(); }
+    if (busy || over) return;
+    if (b.id === target) { busy = true; streakN++; score += 10 + Math.min(20, streakN * 2); scoreEl.textContent = score; b.gone = true; b.el.classList.add('hit'); spark(posX(b), b.y + b.h / 2, 54, 260, PETAL); speed += 3; rounds++; later(spawn, 520); }
+    else { b.gone = true; b.el.disabled = true; b.el.classList.add('miss'); spark(posX(b), b.y + b.h / 2, 16, 120, EMBER); wrongM.push({ id: target, q: quizDef(target), yours: E(b.id).head, right: E(target).head, noMeaning: true }); lose(posX(b)); }
   };
   const step = t => {
     if (LIVE.token !== myToken) return;
-    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
-    const H = sky.clientHeight - 46;
-    for (const b of bubbles) { b.y += b.v * dt; b.el.style.top = b.y + 'px'; }
+    const dt = last ? Math.min(.05, (t - last) / 1000) : 0; last = t;
+    const D = Math.min(devicePixelRatio || 1, 2), w = sky.clientWidth, hh = sky.clientHeight;
+    if (w !== W || hh !== H) { W = w; H = hh; cv.width = W * D; cv.height = H * D; }
+    c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, W, H);
+    for (const [x, y, r, p] of stars) { c.globalAlpha = calm ? .6 : .35 + .35 * Math.sin(t / 900 + p); c.fillStyle = '#f3dcc0'; c.beginPath(); c.arc(x * W, y * H, r, 0, 6.283); c.fill(); }
+    c.globalCompositeOperation = 'lighter';
+    for (const b of bubbles) {
+      if (!over || b.gone) b.y += b.v * dt; const x = posX(b), y = b.y; b.el.style.transform = `translate3d(${(x - b.w / 2).toFixed(1)}px,${y.toFixed(1)}px,0)`;
+      if (b.gone) continue;
+      /* the tail points back along the way it came: soft embers, smaller and darker with distance */
+      const L = 240 + b.v * 2, tx = b.drift + .34, my = y + b.h * .5, n = 30;
+      for (let k = n; k >= 0; k--) { const u = k / n, fl = calm ? 0 : Math.sin(t / 90 + k * .7 + b.lane * 40) * 5 * u, sw = (b.w * .55 * Math.pow(1 - u, 2.4) + 24) * 1.5, sh = Math.min(sw, b.h * 2.4 * (1 - u * .8)); c.globalAlpha = .34 * Math.pow(1 - u, 1.1); c.drawImage(u > .22 ? ember[1] : ember[0], x + tx * L * u + fl - sw / 2, my - L * u - sh / 2, sw, sh); }
+      if (!calm && Math.random() < dt * 16) sparks.push({ x: x + (Math.random() - .5) * b.w * .8, y: y, vx: b.drift * 60 + (Math.random() - .5) * 30, vy: -40 - Math.random() * 50, r: 1 + Math.random() * 1.6, t: 0, d: .7, c: EMBER[Math.random() * 3 | 0] });
+    }
+    sparks = sparks.filter(s => (s.t += dt) < s.d);
+    for (const s of sparks) { s.vy += 210 * dt; s.x += s.vx * dt; s.y += s.vy * dt; c.globalAlpha = 1 - s.t / s.d; c.fillStyle = s.c; c.beginPath(); c.arc(s.x, s.y, s.r, 0, 6.283); c.fill(); }
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
     const tb = bubbles.find(b => b.id === target);
-    if (!busy && tb && tb.y > H) { busy = true; tb.el.classList.add('miss'); streakN = 0; lives--; setLives(); wrongM.push({ id: target, q: quizDef(target), yours: null, right: E(target).head, noans: 'it hit the ground', noMeaning: true }); if (lives <= 0) return end(); later(spawn, 500); }
+    if (!busy && !over && tb && tb.y > H - 74 - tb.h) { busy = true; const x = posX(tb); bubbles.forEach(b => { if (b !== tb) b.gone = true, b.el.classList.add('fade'); }); tb.gone = true; tb.el.classList.add('hit'); spark(x, H - 70, 60, 240, EMBER); wrongM.push({ id: target, q: quizDef(target), yours: null, right: E(target).head, noans: 'it hit the ground', noMeaning: true }); if (!lose(x)) later(spawn, 1000); }
     LIVE.rafs.add(requestAnimationFrame(step));
   };
   const end = () => { gameEnd(F, g, units, score + ' points', `${rounds} words caught.`, score, again); F.body.append(mistakesCard(wrongM)); };
   setKeys(ev => { if (ev.key === 'Escape') F.exit(); });
-  later(() => { spawn(); LIVE.rafs.add(requestAnimationFrame(step)); }, 300);
+  later(() => { W = 0; LIVE.rafs.add(requestAnimationFrame(t => { step(t); spawn(); })); }, 300);
   return F.page;
 };
 
@@ -2323,7 +2360,7 @@ views.plan = () => {
     h('div', { class: 'road-main' }, h('b', {}, r.label), h('span', { class: 'muted small' }, r.n ? `${r.n} new word${r.n === 1 ? '' : 's'}` : 'all words started')),
     h('div', { class: 'road-dates small' }, r.n ? [h('span', {}, r.from), h('span', { class: 'muted' }, ' → '), h('span', {}, r.to)] : h('span', { class: 'pill ok' }, '✓')))));
   return shell('#/plan',
-    poster('mustard', 'watch', heroTitle('Your plan.'), h('p', { class: 'hero-sub' }, `At ${npd} new words a day, ${sd} days a week, you meet the last new word on ${finish.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.`)),
+    poster('blush', 'watch', heroTitle('Your plan.'), h('p', { class: 'hero-sub' }, `At ${npd} new words a day, ${sd} days a week, you meet the last new word on ${finish.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.`)),
     h('section', { class: 'section gray' }, h('div', { class: 'container' },
       h('div', { class: 'figures' },
         h('div', { class: 'fig reveal' }, h('b', {}, learned), h('span', {}, `of ${total} words started`)),
@@ -3209,7 +3246,7 @@ views.students = () => {
   } }, email, addBtn);
   load(); requests();
   return shell('#/students',
-    poster('mustard', 'phone', heroTitle('Students'), h('p', { class: 'hero-sub' }, 'Add students by email or with an invite link. They sign up and see your courses.')),
+    poster('blush', 'phone', heroTitle('Students'), h('p', { class: 'hero-sub' }, 'Add students by email or with an invite link. They sign up and see your courses.')),
     h('section', { class: 'section gray' }, h('div', { class: 'narrow' },
       h('div', { class: 'card reveal' }, h('h3', { class: 'h3', style: { fontSize: '24px' } }, 'Add a student'), sumBox, form, err),
       reqBox, linksBox,
@@ -3286,30 +3323,32 @@ views.account = () => {
   const seg = (key, opts) => { const s = h('div', { class: 'seg' }); const draw = () => { clear(s); opts.forEach(([v, t]) => s.append(h('button', { type: 'button', class: String(S.settings[key]) === String(v) ? 'on' : '', onclick: () => { S.settings[key] = v; save(); applyTheme(); draw(); } }, t))); }; draw(); return s; };
   const line = (label, ctl) => h('div', { class: 'row set-row', style: { padding: '14px 0', borderTop: '1px solid var(--line)' } }, h('span', { class: 'grow' }, label), ctl);
   const nm = S.profile && S.profile.name ? S.profile.name : 'Your account', started = ALL.filter(e => S.cards[e.id]).length, st = BOOK ? streak() : 0;
+  const backupCard = h('div', { class: 'card reveal' }, h('h3', { class: 'h3', style: { fontSize: '24px' } }, CLOUD && CLOUD.user ? 'Backup file' : 'Move to another device'),
+        h('p', { class: 'muted' }, CLOUD && CLOUD.user ? 'Your progress already syncs to your account. A file is an extra copy you keep yourself.' : 'Download your progress file here, then open the site on the other device and import it.'),
+        h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => download(`brightword-progress-${dkey()}.json`, JSON.stringify(S)) }, 'Download progress'), h('button', { class: 'btn plain', onclick: () => imp.click() }, 'Import progress'), imp));
   return shell('#/account',
     h('section', { class: 'hero poster p-poppy acc-hero' }, h('div', { class: 'acc-in' },
       h('div', { class: 'portrait', 'aria-hidden': 'true' }, h('div', {}, nm.trim()[0].toUpperCase()), picture('fly', 'acc-fly')),
       h('div', { class: 'acc-t' }, heroTitle(nm), h('p', { class: 'hero-sub' }, S.profile && S.profile.email ? S.profile.email : CLOUD && CLOUD.user ? CLOUD.user.email : 'Profile and progress are stored in this browser.'),
         BOOK ? h('p', { class: 'acc-facts' }, h('span', {}, h('b', {}, st), st === 1 ? 'day in a row' : 'days in a row'), h('span', {}, h('b', {}, started), started === 1 ? 'word started' : 'words started')) : null))),
     h('section', { class: 'section gray acc' }, h('div', { class: 'container acc-cols' },
-      h('div', { class: 'card reveal c-profile' }, h('h3', { class: 'h3', style: { fontSize: '24px' } }, 'Profile'),
+      h('div', { class: 'acc-col' }, h('div', { class: 'card reveal' }, h('h3', { class: 'h3', style: { fontSize: '24px' } }, 'Profile'),
         h('label', { class: 'fl' }, 'Name'), name, h('label', { class: 'fl' }, 'Email'), email,
         h('div', { class: 'row', style: { marginTop: '18px' } }, h('button', { class: 'btn', onclick: () => { if (!name.value.trim()) return toast('Enter a name'); S.profile = Object.assign({}, S.profile || { createdAt: Date.now() }, { name: name.value.trim(), email: email.value.trim() }); save(); if (CLOUD && CLOUD.user) CLOUD.rename(S.profile.name).catch(() => {}); toast('Profile saved'); render(); } }, 'Save profile'))),
-      h('div', { class: 'card reveal c-plan' }, h('h3', { class: 'h3', style: { fontSize: '24px', marginBottom: '6px' } }, 'Learning plan'),
+      CLOUD && CLOUD.user ? accountCard() : null,
+      BOOK ? backupCard : null),
+      h('div', { class: 'acc-col' },
+      h('div', { class: 'card reveal' }, h('h3', { class: 'h3', style: { fontSize: '24px', marginBottom: '6px' } }, 'Learning plan'),
         line('Words at once', seg('chunk', [[5, '5'], [10, '10'], [15, '15'], ['all', isCourse() ? 'Whole topic' : 'Whole unit']])),
         line('New words per day', seg('newPerDay', [[10, '10'], [15, '15'], [20, '20'], [30, '30']])),
         isCourse() ? null : line('Study order', seg('order', [['cpe', 'CPE-first'], ['book', 'Book order']])),
         line('Target retention', seg('retention', [[0.85, '85%'], [0.9, '90%'], [0.95, '95%']])),
         line('Auto-play pronunciation', seg('accent', [['uk', 'British'], ['us', 'American']])),
         line('Appearance', seg('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']]))),
-      CLOUD && CLOUD.user ? accountCard() : null,
-      h('div', { class: 'card reveal c-backup' }, h('h3', { class: 'h3', style: { fontSize: '24px' } }, CLOUD && CLOUD.user ? 'Backup file' : 'Move to another device'),
-        h('p', { class: 'muted' }, CLOUD && CLOUD.user ? 'Your progress already syncs to your account. A file is an extra copy you keep yourself.' : 'Download your progress file here, then open the site on the other device and import it.'),
-        h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => download(`brightword-progress-${dkey()}.json`, JSON.stringify(S)) }, 'Download progress'), h('button', { class: 'btn plain', onclick: () => imp.click() }, 'Import progress'), imp)),
-      !BOOK ? null : h('div', { class: 'card reveal c-words' }, h('h3', { class: 'h3', style: { fontSize: '24px' } }, 'All words'),
+      !BOOK ? backupCard : h('div', { class: 'card reveal' }, h('h3', { class: 'h3', style: { fontSize: '24px' } }, 'All words'),
         h('p', { class: 'muted' }, `Every one of the ${ALL.length} cards, ready for Anki (File → Import).`),
         h('div', { class: 'row' }, h('button', { class: 'btn plain', onclick: () => download(`${fileTag()}-all-anki.txt`, ankiText(ALL.map(e => e.id), isCourse() ? BOOK.title.replace(/::/g, ' ') : 'Skipper'), 'text/plain') }, 'Download all for Anki'),
-          h('button', { class: 'btn plain', onclick: () => download(`${fileTag()}-edits.json`, JSON.stringify(S.edits)) }, `Download my card fixes (${Object.keys(S.edits).length})`))),
+          h('button', { class: 'btn plain', onclick: () => download(`${fileTag()}-edits.json`, JSON.stringify(S.edits)) }, `Download my card fixes (${Object.keys(S.edits).length})`)))),
       h('p', { class: 'muted small c-wide', style: { margin: '10px 0 0', textAlign: 'center' } }, 'Definitions, examples and recordings in courses come from Wiktionary and Wikimedia Commons (CC BY-SA).', h('br'), h('a', { href: '#/privacy' }, 'Политика конфиденциальности'), ' · ', h('a', { href: '#/consent' }, 'Согласие на обработку данных')),
       h('div', { class: 'danger-zone reveal c-wide', style: { marginTop: '14px' } }, h('h3', {}, 'Danger Zone'),
         h('p', {}, 'Delete your profile and all your progress on this device: learning history, schedule, test results, game records and card fixes. This can’t be undone.'),
@@ -3320,7 +3359,7 @@ function accountCard() {
   const show = () => { status.textContent = SYNC.state === 'error' ? 'Not synced yet — will retry automatically.' : SYNC.busy ? 'Syncing…' : 'All progress is saved to your account.'; };
   show();
   const role = S.account && S.account.role && S.account.role !== 'student' ? ` · ${S.account.role}` : '';
-  return h('div', { class: 'card reveal c-account' }, h('h3', { class: 'h3', style: { fontSize: '24px' } }, 'Account'),
+  return h('div', { class: 'card reveal' }, h('h3', { class: 'h3', style: { fontSize: '24px' } }, 'Account'),
     h('p', { class: 'muted' }, `Signed in as ${CLOUD.user.email}${role}.`), status,
     S.account && S.account.role === 'teacher' ? h('p', { style: { margin: '12px 0 0' } }, h('a', { href: '#/plans' }, 'Your plan and balance ›')) : null,
     h('div', { class: 'row', style: { marginTop: '16px', flexWrap: 'wrap' } },

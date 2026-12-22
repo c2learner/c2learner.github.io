@@ -36,17 +36,15 @@
   const WATCH = `#version 300 es
 precision highp float; uniform sampler2D T; uniform vec2 R; uniform vec4 Q; uniform float M, H; out vec4 o;
 float hand(vec2 q, float a, float l, float w){ vec2 d = vec2(sin(a),-cos(a)); float t = dot(q,d); float s = abs(dot(q,vec2(-d.y,d.x))); float k = clamp(t/l,0.,1.); float bulge = w*(.45+1.15*exp(-pow((k-.62)/.13,2.)))*(1.-smoothstep(.72,1.,k)*.86); return max(s-bulge, max(-t-.045, t-l)); }
-/* a soft watch: the case leans, sags and is pinched at two places, the way heavy warm metal would give. Every bend is wide, so nothing on the dial tears */
+/* the watch melts straight down: it hangs from its crown and the lower half runs, one wide heavy lobe and a smaller one beside it.
+   The bends are wide, so the numerals stretch and never tear */
+float lobe(float x){ return .12 + .19*exp(-pow(abs(x-.10)/.36,3.)) + .05*exp(-pow((x+.33)/.12,2.)); }
 void main(){
-  vec2 p = vec2(gl_FragCoord.x, R.y-gl_FragCoord.y); vec2 q = (p-Q.xy)/Q.z - vec2(.5,.20);
-  float a = -.34*M; q = mat2(cos(a),-sin(a),sin(a),cos(a))*q; q.y -= .56;
-  float low = smoothstep(-.12,.95,q.y);
-  q.x -= M*(.10*sin(q.y*2.6+.3) + .16*low*low);
-  float sa = (q.y-.20)/.21, sb = (q.y-.44)/.20, sc = (q.y+.20)/.24;
-  float wr = smoothstep(-.12,.42,q.x), wl = smoothstep(.12,-.42,q.x);
-  float fa = exp(-sa*sa)*wr, fb = exp(-sb*sb)*wl, fc = exp(-sc*sc)*wl;
-  q.x *= 1. + M*(.52*fa + .34*fb - .10*fc - .07*low);
-  q.y = q.y - M*(.30*low*max(q.y+.12,0.) + .05*wr*low);
+  vec2 p = vec2(gl_FragCoord.x, R.y-gl_FragCoord.y); vec2 q = (p-Q.xy)/Q.z - vec2(.5,.76);
+  float y0 = q.y, run = max(y0+.16,0.); float w = run*run/(run+.34);
+  float L = lobe(q.x); q.y -= M*w*L*1.75;
+  float mid = exp(-pow((y0-.10)/.30,2.)), low = smoothstep(.25,1.05,y0);
+  q.x *= 1. - M*(.09*mid - .24*low); q.x += M*.030*sin(y0*4.2)*smoothstep(-.1,.5,y0);
   vec2 uv = vec2(q.x+.5, (q.y+.76)/1.2544);
   vec4 c = texture(T, clamp(uv,.002,.998));
   vec2 e = smoothstep(vec2(0.),vec2(.004),uv)*smoothstep(vec2(0.),vec2(.004),1.-uv); c.a *= e.x*e.y; if(c.a<.004){ o=vec4(0.); return; }
@@ -60,9 +58,9 @@ void main(){
   float hub = length(h); c.rgb = mix(c.rgb, mix(vec3(.62,.35,.2),vec3(.30,.14,.08),smoothstep(.004,.026,length(h+vec2(.006,.008)))), smoothstep(.026+px,.026-px,hub));
   /* light follows the folds: a face that turns down goes darker, one that turns up catches the lamp */
   float r = length(h)/.49, rim = smoothstep(.80,.90,r);
-  float fold = sa*fa*1.5 + sb*fb*1.2 + sc*fc*.7;
-  c.rgb *= 1. + M*clamp(fold,-.6,.6)*mix(.34,.85,rim);
-  c.rgb += M*rim*vec3(.62,.44,.27)*(.42*exp(-pow((sa-.75)/.42,2.))*wr + .30*exp(-pow((sb-.8)/.4,2.))*wl)*smoothstep(1.02,.93,r);
+  float slope = (lobe(q.x+.02)-lobe(q.x-.02))/.04, wet = smoothstep(.0,.55,y0);
+  c.rgb *= 1. + M*wet*clamp(slope*.75,-.34,.30)*mix(.45,1.,rim);
+  c.rgb += M*rim*wet*vec3(.62,.44,.27)*(.34*smoothstep(.0,.8,slope) + .30*exp(-pow((r-.95)/.028,2.))*smoothstep(.2,.8,h.y/.49));
   o = vec4(c.rgb*c.a, c.a);
 }`;
 
@@ -89,7 +87,7 @@ void main(){
     /* ---------- 2 the painting and the glass card ---------- */
     let wi = 0, voice = null;
     /* a person's recording; the browser's own voice only if the file cannot be played */
-    const play = (x, acc) => { if (voice) voice.pause(); voice = new Audio('assets/audio/' + x.f + '-' + acc.toLowerCase() + '.mp3'); const a = voice; let fell = false; const fall = e => { if (fell || a !== voice || (e && e.name === 'AbortError')) return; fell = true; speak(x.w, acc); }; a.onerror = () => fall(); a.play().catch(fall); };
+    const play = (x, acc) => { if (msg) msg.pause(); if (voice) voice.pause(); voice = new Audio('assets/audio/' + x.f + '-' + acc.toLowerCase() + '.mp3'); const a = voice; let fell = false; const fall = e => { if (fell || a !== voice || (e && e.name === 'AbortError')) return; fell = true; speak(x.w, acc); }; a.onerror = () => fall(); a.play().catch(fall); };
     const face = h('div', { class: 'gc-face' });
     const card = h('div', { class: 'glasscard', role: 'group', 'aria-label': 'Try a word card' }, h('div', { class: 'gc-grip', 'aria-hidden': 'true' }), face);
     const say = (acc, t) => h('button', { class: 'gc-say', type: 'button', 'aria-label': 'Listen, ' + acc, onclick: () => play(t, acc) }, h('svg-play'), acc);
@@ -136,8 +134,12 @@ void main(){
       h('div', { class: 'tw-stage' }, was.el, now.el, roll, h('div', { class: 'tw-img' }, img('typewriter', '', 'A red typewriter with a sheet of paper in it', 2200, 1627)), h('div', { class: 'tw-dark', 'data-tone': 'dark' })));
 
     /* ---------- 5 phone ---------- */
-    const wave = h('span', { class: 'vm-w', 'aria-hidden': 'true' }, [5, 9, 14, 8, 17, 22, 13, 19, 10, 6, 12, 20, 16, 9, 14, 7, 11, 5].map(v => h('i', { style: { height: v + 'px' } })));
-    const vm = h('div', { class: 'bw-vm', 'aria-hidden': 'true' }, h('span', { class: 'vm-b' }, h('i', { class: 'tri' })), wave, h('span', { class: 'vm-t' }, '0:42'));
+    /* a real voice message: an American reader, 28 seconds of Mark Twain. The bars are the loudness of the recording itself */
+    const LOUD = [23, 17, 10, 18, 8, 8, 24, 18, 14, 12, 9, 13, 8, 4, 19, 11, 23, 4, 12, 16, 9, 17, 5, 14, 10, 15, 4, 16, 6, 14, 9, 4], LEN = 28.5;
+    const bars = LOUD.map(v => h('i', { style: { height: v + 'px' } })), vt = h('span', { class: 'vm-t' }, '0:28'), vb = h('span', { class: 'vm-b' }, h('i', { class: 'tri' }));
+    let msg = null, vmT = 0;
+    const vmDraw = () => { const at = msg ? msg.currentTime : 0, on = !!msg && !msg.paused, k = at / LEN * bars.length; bars.forEach((x, i) => x.classList.toggle('on', i < k)); vt.textContent = '0:' + String(Math.max(0, Math.round(on || at ? at : 28))).padStart(2, '0'); vm.classList.toggle('playing', on); vm.setAttribute('aria-label', on ? 'Pause the voice message' : 'Play a voice message, 28 seconds'); clearTimeout(vmT); if (on) vmT = setTimeout(vmDraw, 90); };
+    const vm = h('button', { class: 'bw-vm', type: 'button', 'aria-label': 'Play a voice message, 28 seconds', onclick: () => { if (!msg) { msg = new Audio('assets/audio/adams-diary.mp3'); msg.onended = () => { msg.currentTime = 0; vmDraw(); }; msg.onpause = msg.onplay = vmDraw; } if (msg.paused) { if (voice) voice.pause(); msg.play().catch(() => {}); } else msg.pause(); } }, vb, h('span', { class: 'vm-w', 'aria-hidden': 'true' }, bars), vt);
     const phone = h('div', { class: 'bw-phone' }, img('phone', '', '', 900, 1559), vm);
     const talk = h('section', { class: 'bw-talk', 'data-tone': 'light' }, phone, h('div', { class: 'bw-talk-t' }, h('h2', { class: 'bw-h2' }, 'They speak', h('br'), 'you ', h('em', {}, 'listen')),
       h('p', {}, 'After every topic students record a voice message and send it to your Telegram, or your assistant’s. You decide how long you check them.')));
@@ -169,7 +171,7 @@ void main(){
     /* ---------- 9 end ---------- */
     const endPic = h('div', { class: 'bw-pic' }), b1 = h('button', { class: 'bw-glassbtn', type: 'button', onclick: start }, 'Create an account'), b2 = h('button', { class: 'bw-glassbtn', type: 'button', onclick: signIn }, 'I already have one');
     const end = h('section', { class: 'bw-end', 'data-tone': 'dark' }, endPic, h('div', { class: 'end-in' }, h('h2', { class: 'bw-h2' }, 'Say it like', h('br'), 'you mean it'), h('div', { class: 'bw-row' }, b1, b2)),
-      h('footer', { class: 'bw-foot' }, h('span', {}, 'Brightword'), h('a', { href: '#/privacy' }, 'Политика конфиденциальности'), h('a', { href: '#/consent' }, 'Согласие на обработку данных'), h('span', { class: 'cr' }, 'Painting: Jan Davidsz. de Heem, Vase of Flowers, c. 1660, National Gallery of Art. Tulip: Johannes Simon Holtzbecher, c. 1650. Photographs: Unsplash. Voices: Vealhurl, Paul2520, Rubikfreak and others, Wikimedia Commons, CC BY-SA.')));
+      h('footer', { class: 'bw-foot' }, h('span', {}, 'Brightword'), h('a', { href: '#/privacy' }, 'Политика конфиденциальности'), h('a', { href: '#/consent' }, 'Согласие на обработку данных'), h('span', { class: 'cr' }, 'Painting: Jan Davidsz. de Heem, Vase of Flowers, c. 1660, National Gallery of Art. Tulip: Johannes Simon Holtzbecher, c. 1650. Photographs: Unsplash. Voices: Vealhurl, Paul2520, Rubikfreak and others, Wikimedia Commons, CC BY-SA. Voice message: Mark Twain, Extracts from Adam’s Diary, read for LibriVox by Mr. Baby Man, public domain.')));
 
     const page = h('div', { class: 'bw' }, nav, hero, look, melt, type, talk, teach, exams, prices, end);
 
@@ -186,7 +188,7 @@ void main(){
       const p = window.BrightGlass.program(g, `#version 300 es\nin vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }`, WATCH), u = n => g.getUniformLocation(p, n), U = { R: u('R'), Q: u('Q'), M: u('M'), H: u('H') }; let ok = false, key = '';
       window.BrightGlass.picture(I + 'watch.webp').then(im => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, im); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); ok = true; key = ''; }).catch(plainWatch);
       return { draw(m, hr) { if (!ok) return; const D = Math.min(devicePixelRatio || 1, 2), w = Math.round(wc.clientWidth * D), hh = Math.round(wc.clientHeight * D), k = [w, hh, m.toFixed(4), hr.toFixed(3)].join(); if (k === key || !w) return; key = k; if (wc.width !== w || wc.height !== hh) { wc.width = w; wc.height = hh; } g.viewport(0, 0, w, hh);
-        const k0 = Math.max(0, m), iw = Math.min(w * (w < hh * .8 ? .7 : .84), hh * .78 / 1.2544) * (1 - .13 * k0), ih = iw * 1.2544; g.uniform2f(U.R, w, hh); g.uniform4f(U.Q, (w - iw) / 2 + iw * (w < hh * .8 ? -.05 : .06) * k0, hh * mix(.10, .075, k0), iw, ih); g.uniform1f(U.M, m); g.uniform1f(U.H, hr); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.drawArrays(g.TRIANGLES, 0, 3); } };
+        const k0 = Math.max(0, m), iw = Math.min(w * (w < hh * .8 ? .7 : .84), hh * .78 / 1.2544) * (1 - .15 * k0), ih = iw * 1.2544; g.uniform2f(U.R, w, hh); g.uniform4f(U.Q, (w - iw) / 2, hh * mix(.10, .085, k0), iw, ih); g.uniform1f(U.M, m); g.uniform1f(U.H, hr); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.drawArrays(g.TRIANGLES, 0, 3); } };
     }
     const near = (r, m = .3) => r.bottom > -innerHeight * m && r.top < innerHeight * (1 + m);
     function frameLoop() {
@@ -204,7 +206,7 @@ void main(){
         pic.draw(); }
       /* watch */
       r = rect(melt);
-      if (near(r)) { if (!W) { try { W = watchGL(); } catch (e) { W = null; } if (!W) { plainWatch(); W = { draw() {} }; } } const s = clamp(-r.top / (r.height - vh)), a = inOut(span(s, .04, .5)), b = back(span(s, .56, .84)); meltNow = still ? 0 : a * (1 - Math.min(b, 1.06)); hours = still ? 10.15 : 10.15 + 5 * a - 5 * inOut(span(s, .54, .84)); W.draw(meltNow, hours);
+      if (near(r)) { if (!W) { try { W = watchGL(); } catch (e) { W = null; } if (!W) { plainWatch(); W = { draw() {} }; } } const s = clamp(-r.top / (r.height - vh)), a = inOut(span(s, .04, .5)), b = back(span(s, .56, .84)); meltNow = still ? 0 : a * (1 - Math.min(b, 1.06)); hours = still ? 10.15 : 10.15 + 26 * a - 26 * inOut(span(s, .54, .84)); W.draw(meltNow, hours);
         const q = still ? 0 : inOut(span(s, .5, .64)); if (!still) { t1.style.clipPath = `inset(0 0 ${(q * 100).toFixed(1)}% 0)`; t2.style.clipPath = `inset(${((1 - q) * 100).toFixed(1)}% 0 0 0)`; } }
       /* typewriter keeps its own time */
       r = rect(type); typing(near(r, -.25));
@@ -234,8 +236,8 @@ void main(){
       now.el.animate([{ opacity: 0, transform: 'translate(-60px,50px) rotate(-7deg)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: EASE });
       now.el.querySelectorAll('.tc-i, .tc-d, .tc-e, .tc-a').forEach((el, k) => el.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 -5% 0 0)' }], { duration: 480, delay: 260 + k * 210, easing: 'cubic-bezier(.77,0,.175,1)', fill: 'backwards' }));
     }
-    function stop() { cancelAnimationFrame(raf); raf = -1; T.forEach(clearInterval); clearTimeout(twT); if (pic) pic.stop(); if (endS) endS.stop(); }
-    requestAnimationFrame(() => { window.BrightGlass.dom(nav, { rim: 20, scale: 54, blur: 5 }); window.BrightGlass.dom(vm, { rim: 18, scale: 50, blur: .8 }); page.classList.add('ready'); frameLoop(); });
+    function stop() { cancelAnimationFrame(raf); raf = -1; T.forEach(clearInterval); clearTimeout(twT); clearTimeout(vmT); if (msg) msg.pause(); if (voice) voice.pause(); if (pic) pic.stop(); if (endS) endS.stop(); }
+    requestAnimationFrame(() => { window.BrightGlass.dom(nav, { rim: 20, scale: 54, blur: 5 }); window.BrightGlass.dom(vm, { rim: 18, scale: 50, blur: 2 }); page.classList.add('ready'); frameLoop(); });
     return page;
   };
 })();

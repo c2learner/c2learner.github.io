@@ -27,9 +27,11 @@ Memory states: learning = poppy, young = mustard, mastered = green.
 - Pictures: Jan Davidsz. de Heem, Vase of Flowers, c. 1660 (NGA, public domain); watch, handset, typewriter, frame from Unsplash (free licence), cut out and recoloured. Do not publish the reference posters themselves.
 
 ## Round 2 (22.12.2026)
-- **Posters.** Main app pages open with `poster(tone, picture, …)`: flat colour, big type on the left, one large object from the right. Tones: wine, felt, mustard, poppy, ink. Today changes with the clock (`dayTone`): morning mustard, afternoon felt, evening wine, night ink.
-- **Blocks.** Four numbers on Today are four blocks of flat colour, edge to edge. Never two neighbours in one colour, never the colour of the poster above.
+- **Posters.** Main app pages open with `poster(tone, picture, …)`: flat colour and one large object. Tones: wine, blush, poppy, ink. No green or yellow page backgrounds. Today is centred and changes with the clock (`dayTone`).
+- **One colour per screen.** Under a poster everything is plain paper: numbers are wine on paper, no blocks of other colours.
+- **The watch in the app** has live hands (`liveWatch`). Never show the photograph without them.
+- **Meteor Shower.** The garden is the score: three tulips are three lives.
 - **Third typeface.** "BW Hand" (Cormorant Italic) for captions under frames and examples on typed cards. Nowhere else.
-- **The watch** bends in wide curves only. No local drips: they tear the numerals.
+- **The watch** melts straight down in one wide lobe, never sideways, and is wound back. Narrow drips tear the numerals.
 - **Voices on the front page** are recordings of people in `assets/audio` (Wikimedia Commons, credited in the footer). A new phrase there needs a real UK and a real US recording.
 - **Hero height.** The headline is sized from the window height minus 236px, which is kept for the lede.
