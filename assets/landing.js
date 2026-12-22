@@ -134,12 +134,12 @@ void main(){
       h('div', { class: 'tw-stage' }, was.el, now.el, roll, h('div', { class: 'tw-img' }, img('typewriter', '', 'A red typewriter with a sheet of paper in it', 2200, 1627)), h('div', { class: 'tw-dark', 'data-tone': 'dark' })));
 
     /* ---------- 5 phone ---------- */
-    /* a voice message about Brightword, 42 seconds, in a generated voice. The bars are the loudness of the recording itself */
-    const LOUD = [19, 17, 17, 11, 21, 19, 9, 24, 14, 20, 6, 14, 22, 18, 10, 19, 14, 21, 20, 19, 16, 22, 17, 12, 21, 24, 19, 9, 13, 23, 19, 10], LEN = 42;
-    const bars = LOUD.map(v => h('i', { style: { height: v + 'px' } })), vt = h('span', { class: 'vm-t' }, '0:42'), vb = h('span', { class: 'vm-b' }, h('i', { class: 'tri' }));
+    /* a voice message about Brightword, 36 seconds, in a generated voice. The bars are the loudness of the recording itself */
+    const LOUD = [24, 10, 16, 19, 19, 13, 20, 21, 6, 23, 18, 21, 18, 19, 18, 18, 20, 18, 19, 14, 18, 4, 20, 21, 21, 14, 15, 16, 20, 24, 18, 13], LEN = 36.1;
+    const bars = LOUD.map(v => h('i', { style: { height: v + 'px' } })), vt = h('span', { class: 'vm-t' }, '0:36'), vb = h('span', { class: 'vm-b' }, h('i', { class: 'tri' }));
     let msg = null, vmT = 0;
-    const vmDraw = () => { const at = msg ? msg.currentTime : 0, on = !!msg && !msg.paused, k = at / LEN * bars.length; bars.forEach((x, i) => x.classList.toggle('on', i < k)); vt.textContent = '0:' + String(Math.max(0, Math.round(on || at ? at : 42))).padStart(2, '0'); vm.classList.toggle('playing', on); vm.setAttribute('aria-label', on ? 'Pause the voice message' : 'Play a voice message, 42 seconds'); clearTimeout(vmT); if (on) vmT = setTimeout(vmDraw, 90); };
-    const vm = h('button', { class: 'bw-vm', type: 'button', 'aria-label': 'Play a voice message, 42 seconds', onclick: () => { if (!msg) { msg = new Audio('assets/audio/about-brightword.mp3'); msg.onended = () => { msg.currentTime = 0; vmDraw(); }; msg.onpause = msg.onplay = vmDraw; } if (msg.paused) { if (voice) voice.pause(); msg.play().catch(() => {}); } else msg.pause(); } }, vb, h('span', { class: 'vm-w', 'aria-hidden': 'true' }, bars), vt);
+    const vmDraw = () => { const at = msg ? msg.currentTime : 0, on = !!msg && !msg.paused, k = at / LEN * bars.length; bars.forEach((x, i) => x.classList.toggle('on', i < k)); vt.textContent = '0:' + String(Math.max(0, Math.round(on || at ? at : 36))).padStart(2, '0'); vm.classList.toggle('playing', on); vm.setAttribute('aria-label', on ? 'Pause the voice message' : 'Play a voice message, 36 seconds'); clearTimeout(vmT); if (on) vmT = setTimeout(vmDraw, 90); };
+    const vm = h('button', { class: 'bw-vm', type: 'button', 'aria-label': 'Play a voice message, 36 seconds', onclick: () => { if (!msg) { msg = new Audio('assets/audio/about-brightword.mp3'); msg.onended = () => { msg.currentTime = 0; vmDraw(); }; msg.onpause = msg.onplay = vmDraw; } if (msg.paused) { if (voice) voice.pause(); msg.play().catch(() => {}); } else msg.pause(); } }, vb, h('span', { class: 'vm-w', 'aria-hidden': 'true' }, bars), vt);
     const phone = h('div', { class: 'bw-phone' }, img('phone', '', '', 900, 1559), vm);
     const talk = h('section', { class: 'bw-talk', 'data-tone': 'light' }, phone, h('div', { class: 'bw-talk-t' }, h('h2', { class: 'bw-h2' }, 'They speak', h('br'), 'you ', h('em', {}, 'listen')),
       h('p', {}, 'After every topic students record a voice message and send it to your Telegram, or your assistant’s. You decide how long you check them.')));
@@ -171,7 +171,7 @@ void main(){
     /* ---------- 9 end ---------- */
     const endPic = h('div', { class: 'bw-pic' }), b1 = h('button', { class: 'bw-glassbtn', type: 'button', onclick: start }, 'Create an account'), b2 = h('button', { class: 'bw-glassbtn', type: 'button', onclick: signIn }, 'I already have one');
     const end = h('section', { class: 'bw-end', 'data-tone': 'dark' }, endPic, h('div', { class: 'end-in' }, h('h2', { class: 'bw-h2' }, 'Say it like', h('br'), 'you mean it'), h('div', { class: 'bw-row' }, b1, b2)),
-      h('footer', { class: 'bw-foot' }, h('span', {}, 'Brightword'), h('a', { href: '#/privacy' }, 'Политика конфиденциальности'), h('a', { href: '#/consent' }, 'Согласие на обработку данных'), h('span', { class: 'cr' }, 'Painting: Jan Davidsz. de Heem, Vase of Flowers, c. 1660, National Gallery of Art. Tulip: Johannes Simon Holtzbecher, c. 1650. Photographs: Unsplash. Voices: Vealhurl, Paul2520, Rubikfreak and others, Wikimedia Commons, CC BY-SA. Voice message: generated with ElevenLabs.')));
+      h('footer', { class: 'bw-foot' }, h('span', {}, 'Brightword'), h('a', { href: '#/privacy' }, 'Политика конфиденциальности'), h('a', { href: '#/consent' }, 'Согласие на обработку данных'), h('span', { class: 'cr' }, 'Painting: Jan Davidsz. de Heem, Vase of Flowers, c. 1660, National Gallery of Art. Tulip: Johannes Simon Holtzbecher, c. 1650. Photographs: Unsplash. Voices: Vealhurl, Paul2520, Rubikfreak and others, Wikimedia Commons, CC BY-SA. Voice message: generated with MiniMax.')));
 
     const page = h('div', { class: 'bw' }, nav, hero, look, melt, type, talk, teach, exams, prices, end);
 

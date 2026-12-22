@@ -36,4 +36,4 @@ Memory states: learning = poppy, young = mustard, mastered = green.
 - **Voices on the front page** are recordings of people in `assets/audio` (Wikimedia Commons, credited in the footer). A new phrase there needs a real UK and a real US recording.
 - **Hero height.** The headline is sized from the window height minus 236px, which is kept for the lede.
 - **Games.** The same wine as the greeting, a paper card, wine text and wine buttons. Green only marks a right answer.
-- **Voice message** on the front page is `assets/audio/about-brightword.mp3`, generated with ElevenLabs and credited in the footer.
+- **Voice message** on the front page is `assets/audio/about-brightword.mp3`, generated with MiniMax and credited in the footer.
