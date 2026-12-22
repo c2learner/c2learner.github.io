@@ -626,7 +626,7 @@ function liveWatch(cls) {
 }
 const poster = (tone, pic, ...body) => h('section', { class: `hero poster p-${tone} o-${pic}` }, picture(pic, 'po'), h('div', { class: 'poster-in' }, body));
 /* the colour of Today follows the clock */
-const dayTone = () => { const hr = new Date().getHours(); return hr < 5 ? ['ink', 'watch'] : hr < 12 ? ['blush', 'poppy'] : hr < 18 ? ['wine', 'poppy'] : ['wine', 'tulip-cut']; };
+const dayTone = () => { const hr = new Date().getHours(); return hr < 5 ? ['ink', 'watch'] : hr < 12 ? ['paper', 'poppy'] : hr < 18 ? ['wine', 'poppy'] : ['wine', 'tulip-cut']; };
 function modal(build, cls) {
   const bg = h('div', { class: 'modal-bg', onclick: ev => { if (ev.target === bg) bg.remove(); } });
   const box = h('div', { class: 'modal ' + (cls || ''), role: 'dialog', 'aria-modal': 'true' });
@@ -1617,15 +1617,15 @@ function startTest(uid, n) {
 
 /* ================================================================ games */
 const GAMES = [
-  { id: 'match', name: 'Match Rush', icon: '', tint: '#cf9c3d', tc: '#1d0b08', pic: 'fly', rot: '-14deg', desc: 'Pair each word with its definition. Three rounds against the clock.', min: 3, rec: 'time' },
+  { id: 'match', name: 'Match Rush', icon: '', tint: '#e4d2b0', tc: '#3a0a10', pic: 'fly', rot: '-14deg', desc: 'Pair each word with its definition. Three rounds against the clock.', min: 3, rec: 'time' },
   { id: 'meteor', name: 'Meteor Shower', icon: '', tint: '#1d0b08', tc: '#f3ead9', pic: 'poppy', rot: '14deg', desc: 'Words fall from the sky. Catch the one that fits the definition before it lands.', min: 4, rec: 'score' },
-  { id: 'speed', name: 'True or False', icon: '', tint: '#c2341d', tc: '#fff6e6', pic: 'watch', rot: '12deg', desc: 'Sixty seconds. Does this definition belong to this word? Arrow keys work too.', min: 4, rec: 'score' },
-  { id: 'quiz', name: 'Quiz Show', icon: '', tint: '#e4d2b0', tc: '#1d0b08', pic: 'phone', rot: '-8deg', desc: 'Ten questions, fifteen seconds each, one 50:50 lifeline. Faster answers score more.', min: 4, rec: 'score' },
-  { id: 'test', name: 'Classic Test', icon: '', tint: '#3b4a33', tc: '#f3ead9', pic: 'frame', rot: '9deg', desc: 'Calm multiple choice with five options, no timer and a full review at the end.', min: 4, rec: 'pct' },
+  { id: 'speed', name: 'True or False', icon: '', tint: '#8f2a1f', tc: '#fff6e6', pic: 'watch', rot: '12deg', desc: 'Sixty seconds. Does this definition belong to this word? Arrow keys work too.', min: 4, rec: 'score' },
+  { id: 'quiz', name: 'Quiz Show', icon: '', tint: '#cdb798', tc: '#3a0a10', pic: 'phone', rot: '-8deg', desc: 'Ten questions, fifteen seconds each, one 50:50 lifeline. Faster answers score more.', min: 4, rec: 'score' },
+  { id: 'test', name: 'Classic Test', icon: '', tint: '#4a0b12', tc: '#f3ead9', pic: 'frame', rot: '9deg', desc: 'Calm multiple choice with five options, no timer and a full review at the end.', min: 4, rec: 'pct' },
   { id: 'memory', name: 'Memory Pairs', icon: '', tint: '#741019', tc: '#f3ead9', pic: 'rose', rot: '-6deg', desc: 'Flip the cards and find each word with its definition.', min: 3, rec: 'time' },
   { id: 'scramble', name: 'Word Builder', icon: '', tint: '#e0b9a2', tc: '#1d0b08', pic: 'typewriter', rot: '0deg', desc: 'Read the definition and rebuild the missing word from scrambled letters.', min: 2, rec: 'score' },
-  { id: 'context', name: 'Context Clue', icon: '', tint: '#5c6f4a', tc: '#fff6e6', pic: 'fly2', rot: '10deg', desc: 'Read a real sentence with a gap and choose the word that fits.', min: 4, rec: 'score' },
-  { id: 'gap', name: 'Gap Hunter', icon: '', tint: '#8f2a1f', tc: '#fff6e6', pic: 'tulip-hang', rot: '7deg', desc: 'Type the missing word. Three lives. Build the longest streak.', min: 2, rec: 'score' },
+  { id: 'context', name: 'Context Clue', icon: '', tint: '#eadfcb', tc: '#3a0a10', pic: 'fly2', rot: '10deg', desc: 'Read a real sentence with a gap and choose the word that fits.', min: 4, rec: 'score' },
+  { id: 'gap', name: 'Gap Hunter', icon: '', tint: '#741019', tc: '#fff6e6', pic: 'tulip-hang', rot: '7deg', desc: 'Type the missing word. Three lives. Build the longest streak.', min: 2, rec: 'score' },
 ];
 const GBY = Object.fromEntries(GAMES.map(g => [g.id, g]));
 const recKey = (gid, units) => gid + ':' + units.join(',');
@@ -1815,13 +1815,13 @@ GAME_IMPL.speed = (g, units, pool, back) => {
   const scoreEl = h('b', {}, '0'), timerEl = h('span', {}, '60 s');
   const F = gameFrame(g, units, back, h('div', { class: 'hud' }, timerEl, scoreEl));
   let score = 0, st = 0, time = 60, q = null, n = 0; const wrongS = [];
-  const host = h('div', { class: 'q-card center' }); F.body.append(host);
+  const host = h('div', { class: 'q-card center tf-card' }); F.body.append(host);
   const nextQ = () => {
     const id = pool[Math.floor(Math.random() * pool.length)];
     const truth = Math.random() < 0.5; const other = truth ? id : distractors(id, 'meaning', 1, pool)[0] || id;
     q = { id, other, truth: truth || other === id };
     clear(host).append(h('div', { class: 'prompt head', style: { marginBottom: '10px' } }, E(id).head), h('div', { class: 'wc-meaning', style: { minHeight: '64px' } }, clip(quizDef(other), 170)),
-      h('div', { class: 'tf' }, h('button', { class: 'f', onclick: () => ans(false) }, '← False'), h('button', { class: 't', onclick: () => ans(true) }, 'True →')));
+      h('div', { class: 'tf' }, h('button', { class: 'f', onclick: () => ans(false) }, h('i', {}, '←'), 'False'), h('button', { class: 't', onclick: () => ans(true) }, 'True', h('i', {}, '→'))));
   };
   const ans = v => { n++; if (v === q.truth) { st++; score += 1 + Math.floor(st / 5); } else { st = 0; score = Math.max(0, score - 1); if (wrongS.length < 40) wrongS.push({ id: q.id, q: h('span', {}, h('b', {}, E(q.id).head), ' = ' + clip(quizDef(q.other), 170)), yours: v ? 'True' : 'False', right: q.truth ? 'True — this is the right definition' : 'False — it means: ' + quizDef(q.id), noMeaning: true }); } scoreEl.textContent = score; nextQ(); };
   const end = () => { gameEnd(F, g, units, score + ' points', `${n} answers in 60 seconds.`, score, again); F.body.append(mistakesCard(wrongS)); };
@@ -2356,15 +2356,15 @@ views.plan = () => {
   // a course: one line per topic, in course order
   const courseRows = !isCourse() ? null : (() => { let c = 0; return queue().map(uid => { const u = UBY[uid], n = newIds([uid]).length; const s0 = Math.ceil(c / npd * 7 / sd); c += n; const s1 = Math.ceil(c / npd * 7 / sd);
     return { label: u.title || u.label, n, from: n ? fmtD(s0) : '—', to: n ? fmtD(s1) : 'done' }; }); })();
-  const roadmapList = list => h('div', { class: 'road' }, list.map(r => h('div', { class: 'road-row' },
+  const roadmapList = list => h('div', { class: 'road' }, list.map((r, i) => h('div', { class: 'road-row' + (r.n ? '' : ' done') }, h('span', { class: 'road-n', 'aria-hidden': 'true' }, i + 1),
     h('div', { class: 'road-main' }, h('b', {}, r.label), h('span', { class: 'muted small' }, r.n ? `${r.n} new word${r.n === 1 ? '' : 's'}` : 'all words started')),
     h('div', { class: 'road-dates small' }, r.n ? [h('span', {}, r.from), h('span', { class: 'muted' }, ' → '), h('span', {}, r.to)] : h('span', { class: 'pill ok' }, '✓')))));
   return shell('#/plan',
-    poster('blush', 'watch', heroTitle('Your plan.'), h('p', { class: 'hero-sub' }, `At ${npd} new words a day, ${sd} days a week, you meet the last new word on ${finish.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.`)),
+    poster('oxblood', 'watch', heroTitle('Your plan.'), h('p', { class: 'hero-sub' }, `At ${npd} new words a day, ${sd} days a week, you meet the last new word on ${finish.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}.`)),
     h('section', { class: 'section gray' }, h('div', { class: 'container' },
       h('div', { class: 'figures' },
         h('div', { class: 'fig reveal' }, h('b', {}, learned), h('span', {}, `of ${total} words started`)),
-        h('div', { class: 'fig reveal' }, h('b', {}, (calDays / 30.4).toFixed(1)), h('span', {}, 'months to meet every word')),
+        h('div', { class: 'fig reveal' }, h('b', {}, calDays < 60 ? Math.ceil(calDays) : (calDays / 30.4).toFixed(1)), h('span', {}, (calDays < 60 ? (Math.ceil(calDays) === 1 ? 'day' : 'days') : 'months') + ' to meet every word')),
         h('div', { class: 'fig reveal' }, h('b', {}, '≈' + minutes), h('span', {}, 'minutes per day at the peak')),
         h('div', { class: 'fig reveal' }, h('b', {}, '≈' + reviews), h('span', {}, 'reviews per day at the peak'))),
       h('div', { class: 'card reveal', style: { marginTop: '40px' } }, h('h3', { class: 'h3', style: { fontSize: '24px', marginBottom: '14px' } }, 'Pace'),
@@ -2373,9 +2373,10 @@ views.plan = () => {
       h('div', { class: 'card reveal', style: { marginTop: '22px' } }, h('h3', { class: 'h3', style: { fontSize: '24px', marginBottom: '14px' } }, 'Roadmap'),
         orderSel ? h('div', { class: 'row', style: { marginBottom: '12px' } }, h('span', { class: 'muted small' }, 'Study order'), orderSel) : h('p', { class: 'muted small', style: { marginTop: 0 } }, 'Topics in the order your teacher set. Dates follow your pace above.'),
         isCourse() ? roadmapList(courseRows) : roadmapList(rows.map(r => Object.assign({}, r, { label: r.label + ` · ${r.w} unit${r.w === 1 ? '' : 's'}` })))),
-      h('div', { class: 'card reveal', style: { marginTop: '22px' } }, h('h3', { class: 'h3', style: { fontSize: '24px', marginBottom: '6px' } }, 'The weekly rhythm'),
-        h('table', { class: 'words' }, h('tbody', {}, [['Study days', `Reviews first, always. Then ${npd} new words.`], ['Once a week', `A ${unitWord()} test on the ${unitWord()} you finished most recently. Pass mark 85%.`], ['Once a week', 'One game round per unit. Games train speed; reviews build memory.'], ['Once a week', 'Write five sentences of your own with this week’s words. The exam rewards production.'], ['Missed a day?', 'Do reviews only. Never miss two days in a row, and don’t double the new words.']]
-          .map(([a, b]) => h('tr', {}, h('td', { class: 'w' }, a), h('td', {}, b)))))))));
+      h('div', { class: 'rhythm reveal' }, picture('rose', 'rh-rose'), h('h3', { class: 'h3' }, 'The weekly rhythm'),
+        h('div', { class: 'rh-cols' }, [['Every study day', ['Reviews first, always.', `Then ${npd} new words.`]],
+          ['Once a week', [`A ${unitWord()} test on the ${unitWord()} you finished most recently. Pass mark 85%.`, 'One game round per unit. Games train speed; reviews build memory.', 'Five sentences of your own with this week’s words. The exam rewards production.']],
+          ['Missed a day?', ['Do reviews only.', 'Never miss two days in a row, and don’t double the new words.']]].map(([a, b]) => h('div', {}, h('h4', {}, a), b.map(t => h('p', {}, t)))))))));
 };
 
 /* ================================================================ "I'm a teacher / I'm a student" (asked once, right after sign-up) */
@@ -3246,7 +3247,7 @@ views.students = () => {
   } }, email, addBtn);
   load(); requests();
   return shell('#/students',
-    poster('blush', 'phone', heroTitle('Students'), h('p', { class: 'hero-sub' }, 'Add students by email or with an invite link. They sign up and see your courses.')),
+    poster('paper', 'phone', heroTitle('Students'), h('p', { class: 'hero-sub' }, 'Add students by email or with an invite link. They sign up and see your courses.')),
     h('section', { class: 'section gray' }, h('div', { class: 'narrow' },
       h('div', { class: 'card reveal' }, h('h3', { class: 'h3', style: { fontSize: '24px' } }, 'Add a student'), sumBox, form, err),
       reqBox, linksBox,
@@ -3327,7 +3328,7 @@ views.account = () => {
         h('p', { class: 'muted' }, CLOUD && CLOUD.user ? 'Your progress already syncs to your account. A file is an extra copy you keep yourself.' : 'Download your progress file here, then open the site on the other device and import it.'),
         h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => download(`brightword-progress-${dkey()}.json`, JSON.stringify(S)) }, 'Download progress'), h('button', { class: 'btn plain', onclick: () => imp.click() }, 'Import progress'), imp));
   return shell('#/account',
-    h('section', { class: 'hero poster p-poppy acc-hero' }, h('div', { class: 'acc-in' },
+    h('section', { class: 'hero poster p-wine acc-hero' }, h('div', { class: 'acc-in' },
       h('div', { class: 'portrait', 'aria-hidden': 'true' }, h('div', {}, nm.trim()[0].toUpperCase()), picture('fly', 'acc-fly')),
       h('div', { class: 'acc-t' }, heroTitle(nm), h('p', { class: 'hero-sub' }, S.profile && S.profile.email ? S.profile.email : CLOUD && CLOUD.user ? CLOUD.user.email : 'Profile and progress are stored in this browser.'),
         BOOK ? h('p', { class: 'acc-facts' }, h('span', {}, h('b', {}, st), st === 1 ? 'day in a row' : 'days in a row'), h('span', {}, h('b', {}, started), started === 1 ? 'word started' : 'words started')) : null))),

@@ -27,7 +27,7 @@ Memory states: learning = poppy, young = mustard, mastered = green.
 - Pictures: Jan Davidsz. de Heem, Vase of Flowers, c. 1660 (NGA, public domain); watch, handset, typewriter, frame from Unsplash (free licence), cut out and recoloured. Do not publish the reference posters themselves.
 
 ## Round 2 (22.12.2026)
-- **Posters.** Main app pages open with `poster(tone, picture, …)`: flat colour and one large object. Tones: wine, blush, poppy, ink. No green or yellow page backgrounds. Today is centred and changes with the clock (`dayTone`).
+- **Posters.** Main app pages open with `poster(tone, picture, …)`: flat colour and one large object. Tones: wine, oxblood, paper, ink. No green, yellow, peach or plain red backgrounds. Today is centred and changes with the clock (`dayTone`).
 - **One colour per screen.** Under a poster everything is plain paper: numbers are wine on paper, no blocks of other colours.
 - **The watch in the app** has live hands (`liveWatch`). Never show the photograph without them.
 - **Meteor Shower.** The garden is the score: three tulips are three lives.
@@ -35,3 +35,5 @@ Memory states: learning = poppy, young = mustard, mastered = green.
 - **The watch** melts straight down in one wide lobe, never sideways, and is wound back. Narrow drips tear the numerals.
 - **Voices on the front page** are recordings of people in `assets/audio` (Wikimedia Commons, credited in the footer). A new phrase there needs a real UK and a real US recording.
 - **Hero height.** The headline is sized from the window height minus 236px, which is kept for the lede.
+- **Games.** Dark oxblood room, a paper card, wine text and wine buttons. Green only marks a right answer.
+- **Voice message** on the front page is `assets/audio/about-brightword.mp3`, generated with ElevenLabs and credited in the footer.
