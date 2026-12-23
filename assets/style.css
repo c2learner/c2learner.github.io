@@ -77,8 +77,10 @@ h1, h2, h3 { margin: 0; letter-spacing: -.03em; }
 .hero { text-align: center; padding: 88px 22px 56px; }
 .eyebrow-link { font-size: 17px; color: var(--link); cursor: pointer; }
 .hero-title { font-size: clamp(48px, 8.5vw, 96px); line-height: 1.04; font-weight: 700; letter-spacing: -.035em; }
-.hero-title .w { display: inline-block; opacity: 0; transform: translateY(.35em); filter: blur(10px); animation: rise .9s cubic-bezier(.2, .8, .2, 1) forwards; }
-@keyframes rise { to { opacity: 1; transform: none; filter: none; } }
+/* the box is taller than the line on purpose: while a word is moving Safari cuts off everything outside its box, and the tails of y, g and p were lost.
+   The same amount is taken back by the margin, so nothing on the page shifts */
+.hero-title .w { display: inline-block; padding: .25em .08em .32em; margin: -.25em -.08em -.32em; opacity: 0; transform: translateY(.18em); animation: rise .5s cubic-bezier(.2, .8, .2, 1) forwards; }
+@keyframes rise { to { opacity: 1; transform: none; } }
 .grad-text, .grad-text .w { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .grad-text { background-size: 100% 100%; }
 .grad-text .w { padding-bottom: .08em; }
@@ -511,6 +513,15 @@ table.people select { font: inherit; font-size: 14px; padding: 5px 8px; border-r
 table.people input[type=checkbox] { width: 18px; height: 18px; }
 .row-actions { white-space: nowrap; text-align: right; }
 .row-actions .btn + .btn { margin-left: 6px; }
+/* admin: the whole table fits, with nothing hidden behind the right edge */
+.container.wide { max-width: 1320px; }
+table.people.adm td { overflow-wrap: anywhere; } table.people.adm td:nth-child(1) { min-width: 210px; } table.people.adm td:nth-child(4) { min-width: 120px; } table.people.adm .row-actions { width: 1%; padding-right: 2px; overflow-wrap: normal; }
+@media (max-width: 960px) {
+  table.people.adm, table.people.adm tbody { display: block; } table.people.adm thead { display: none; }
+  table.people.adm tr { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; padding: 20px 0; border-bottom: 1px solid var(--line); }
+  table.people.adm td, table.people.adm td:nth-child(4) { display: block; padding: 0; border: 0; min-width: 0; } table.people.adm td:first-child, table.people.adm .row-actions { grid-column: 1 / -1; } table.people.adm .row-actions { width: auto; text-align: left; } table.people.adm .row-actions:empty { display: none; }
+  table.people.adm td[data-l]::before { content: attr(data-l); display: block; font-size: 13px; font-weight: 600; color: var(--ink2); margin-bottom: 4px; }
+}
 .pill.ok { background: rgba(79, 109, 63, .16); color: var(--ok); }
 @media (max-width: 640px) { table.people th:nth-child(4), table.people td:nth-child(4) { display: none; } }
 

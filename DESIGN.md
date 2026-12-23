@@ -45,3 +45,5 @@ Memory states: learning = poppy, young = mustard, mastered = green.
 - **Publishing packs the files** (`tools/build.mjs`). Pictures are kept by browsers for a month: a changed picture needs a new name.
 - **Lighter pictures for phones** are `name-m.webp`, listed in `LIGHT`.
 - **Phone layout.** The word card is fixed. Typed cards never cover each other. The watch hangs under its headline. The tulip stays whole inside the screen.
+- **Titles.** Every animated word has a box taller than its line, so Safari never cuts the tails of y, g, p. No blur in the animation.
+- **Admin table** fits its card at every width; under 960px each account is a block, not a row.

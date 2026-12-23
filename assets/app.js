@@ -3295,18 +3295,18 @@ views.admin = () => {
     const f = q.value.trim().toLowerCase();
     const shown = rows.filter(r => !f || r.email.includes(f) || (r.name || '').toLowerCase().includes(f));
     clear(list).append(h('p', { class: 'muted small' }, `${rows.length} accounts · ${rows.filter(r => r.role === 'teacher').length} teachers`),
-      h('div', { class: 'table-wrap' }, h('table', { class: 'words people' }, h('thead', {}, h('tr', {}, ['Account', 'Role', 'Skipper', 'Balance', 'Teacher', 'Words', ''].map(t => h('th', {}, t)))),
+      h('div', { class: 'table-wrap' }, h('table', { class: 'words people adm' }, h('thead', {}, h('tr', {}, ['Account', 'Role', 'Skipper', 'Balance', 'Teacher', 'Words', ''].map(t => h('th', {}, t)))),
         h('tbody', {}, shown.map(r => {
           const sel = h('select', { 'aria-label': 'Role', onchange: ev => act('admin_set_role', { p_email: r.email, p_role: ev.target.value }, `${r.email} is now ${ev.target.value}`) },
             ['student', 'teacher', 'admin'].map(x => { const o = h('option', { value: x }, x); if (x === r.role) o.selected = true; return o; }));
           const sk = h('input', { type: 'checkbox', 'aria-label': 'Skipper access', onchange: ev => act('admin_set_skipper', { p_email: r.email, p_on: ev.target.checked }, ev.target.checked ? 'Skipper opened' : 'Skipper closed') }); sk.checked = !!r.skipper;
           return h('tr', {},
             h('td', {}, h('b', {}, r.name || '—'), h('div', { class: 'muted small' }, r.email), h('div', { class: 'muted small' }, `since ${fmtDate(r.created_at)} · active ${fmtAgo(r.last_active)}`)),
-            h('td', {}, sel), h('td', {}, sk),
-            h('td', {}, r.role === 'student' ? '—' : rub(r.balance), r.role === 'student' ? null : h('div', { class: 'muted small' }, `${r.students} students`),
+            h('td', { 'data-l': 'Role' }, sel), h('td', { 'data-l': 'Skipper' }, sk),
+            h('td', { 'data-l': 'Balance' }, r.role === 'student' ? '—' : rub(r.balance), r.role === 'student' ? null : h('div', { class: 'muted small' }, `${r.students} students`),
               r.role === 'teacher' ? h('div', { class: 'small' }, (PLAN && planDef(PLAN, r.plan).name) || r.plan, isTutorPlan(r.plan) && r.plan_until ? ` · until ${fmtDate(r.plan_until)}` : '', r.paused ? h('span', { class: 'pill', style: { marginLeft: '6px', background: 'rgba(255,159,10,.18)' } }, 'paused') : null) : null,
               r.role === 'teacher' && r.trial_until ? h('div', { class: 'muted small' }, Date.parse(r.trial_until) > Date.now() ? `trial until ${fmtDate(r.trial_until)}` : 'trial ended') : null),
-            h('td', { class: 'muted small' }, r.teacher_email || '—'), h('td', {}, r.words),
+            h('td', { class: 'muted small', 'data-l': 'Teacher' }, r.teacher_email || '—'), h('td', { 'data-l': 'Words' }, r.words),
             h('td', { class: 'row-actions' }, r.role === 'student' ? null : h('button', { class: 'btn plain sm', onclick: () => topup(r) }, 'Top up'), r.role === 'teacher' ? h('button', { class: 'btn plain sm', onclick: () => gift(r) }, 'Plan') : null));
         })))));
   };
@@ -3314,7 +3314,7 @@ views.admin = () => {
   load();
   return shell('#/admin',
     h('section', { class: 'hero' }, heroTitle('Admin'), h('p', { class: 'hero-sub' }, 'Accounts, roles and teacher balances.')),
-    h('section', { class: 'section gray' }, h('div', { class: 'container' },
+    h('section', { class: 'section gray' }, h('div', { class: 'container wide' },
       h('div', { class: 'card reveal' }, h('p', { class: 'muted small' }, 'Feedback from teachers is in Messages. New teachers choose “I’m a teacher” at sign-up and get a 14-day trial with 5 free students. Here you change roles, top up balances (after a teacher’s transfer) and give plans for free. Teachers buy plans themselves on the Plans page from their balance.'), q, h('div', { style: { marginTop: '14px' } }, list)))));
 };
 
