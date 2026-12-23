@@ -49,13 +49,13 @@
 /* 2 painting */
 .bw-pin { position: sticky; top: 0; height: 100svh; min-height: 560px; overflow: hidden; }
 .bw-look { height: 205svh; margin-top: -62svh; z-index: 2; color: var(--cream); }
-.bw-look .bw-pin { background: #1c1712; }
+/* this section lies over the end of the first screen: it must not catch taps meant for the button there */
+.bw-look { pointer-events: none; } .bw-look .bw-pin { background: #1c1712; pointer-events: auto; }
 .bw-pic { position: absolute; inset: 0; background-size: cover; } .glass-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .bw-look-t { position: absolute; left: var(--edge); bottom: clamp(30px, 7vh, 74px); max-width: min(880px, 62vw); text-shadow: 0 2px 26px rgba(20, 10, 6, .75); }
 .bw-look-t p { margin-top: 22px; max-width: 500px; font-size: 19px; }
-.glasscard { position: absolute; right: clamp(20px, 9vw, 170px); top: 50%; width: min(410px, calc(100vw - 32px)); margin-top: -236px; border-radius: 34px; padding: 34px 28px 26px; touch-action: none; cursor: grab; will-change: transform; min-height: 430px; display: flex; text-shadow: 0 1px 12px rgba(20, 8, 4, .55); }
-.glasscard.drag { cursor: grabbing; } .no-gl ~ .glasscard { background: rgba(40, 20, 14, .42); backdrop-filter: blur(10px) saturate(1.4); -webkit-backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
-.gc-grip { position: absolute; top: 12px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 9px; background: rgba(255, 255, 255, .55); }
+.glasscard { position: absolute; right: clamp(20px, 9vw, 170px); top: 50%; width: min(410px, calc(100vw - 32px)); margin-top: -236px; border-radius: 34px; padding: 34px 28px 26px; min-height: 430px; display: flex; text-shadow: 0 1px 12px rgba(20, 8, 4, .55); }
+.no-gl ~ .glasscard { background: rgba(40, 20, 14, .42); backdrop-filter: blur(10px) saturate(1.4); -webkit-backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
 .gc-face { flex: 1; display: flex; flex-direction: column; transition: opacity .16s ease, filter .16s ease; } .gc-face.out { opacity: 0; filter: blur(5px); }
 .gc-w { font: 800 clamp(36px, 3.2vw, 46px)/.98 var(--serif); letter-spacing: -.018em; margin: 12px 0 18px; text-wrap: balance; }
 .gc-prons { display: flex; gap: 8px; } .glasscard button { color: inherit; font: 600 16px/1 var(--sans); border: 0; cursor: pointer; text-shadow: inherit; }
@@ -70,7 +70,7 @@
 
 /* 3 watch */
 .bw-melt { height: 290svh; background: var(--felt); color: var(--cream); z-index: 2; }
-.bw-watch { position: absolute; right: 0; top: 0; width: 62vw; height: 100%; pointer-events: none; filter: drop-shadow(-22px 34px 26px rgba(12, 18, 8, .5)); }
+.bw-watch { position: absolute; right: 0; top: 0; width: 62vw; height: 100%; pointer-events: none; }
 .bw-melt-t { position: absolute; left: var(--edge); top: 15svh; } .bw-melt-t .bw-h2 { font-size: min(14.6vw, 33svh); line-height: .8; } .bw-melt-t .b { position: absolute; left: 0; top: 0; clip-path: inset(100% 0 0 0); white-space: nowrap; padding-bottom: .08em; color: var(--mustard); }
 .bw-melt-p { position: absolute; left: var(--edge); bottom: clamp(30px, 8vh, 84px); max-width: 430px; font-size: 20px; z-index: 2; }
 
@@ -136,14 +136,18 @@
   .bw-hero { height: max(100svh, 600px); } .bw-h1 { font-size: min(31.6vw, 21svh); line-height: .78; } .bw-h1 .h1a { top: .74em; } .bw-h1 .h1b { left: calc(var(--edge) - .035em); right: auto; top: 1.56em; } .bw-h1 .that, .bw-h1 .stay { display: block; line-height: .8; }
   .bw-hang { width: 92vw; right: -42vw; } .bw-poppy { margin-top: -12%; } .bw-fly { left: 6vw; top: auto; bottom: 34svh; display: none; } .bw-lede { right: var(--edge); bottom: 22px; } .bw-lede p { font-size: 16.5px; margin-bottom: 14px; }
   .bw-look { height: 160svh; margin-top: -40svh; } .bw-look-t { bottom: auto; top: 84px; max-width: none; right: var(--edge); } .bw-look-t .bw-h2 { font-size: 13.4vw; } .bw-look-t p { font-size: 16.5px; margin-top: 12px; } .glasscard { right: auto; left: 16px; top: auto; bottom: 22px; margin: 0; min-height: 352px; padding: 30px 22px 20px; } .gc-w { font-size: 34px; margin: 8px 0 14px; } .gc-open { margin-top: 16px; } .gc-d { font-size: 19px; }
-  .bw-watch { width: 100vw; top: 17svh; height: 76svh; } .bw-melt { height: 250svh; } .bw-melt-t { top: 88px; } .bw-melt-t .bw-h2 { font-size: min(24vw, 17svh); } .bw-melt-p { font-size: 17px; right: var(--edge); max-width: none; bottom: 26px; }
+  .bw-watch { width: 100vw; top: calc(84px + 36vw); height: calc(100svh - 84px - 36vw - 112px); } .bw-melt { height: 250svh; } .bw-melt-t { top: 84px; } .bw-melt-t .bw-h2 { font-size: min(21.5vw, 17svh); } .bw-melt-p { font-size: 17px; right: var(--edge); max-width: none; bottom: 26px; }
   .bw-ex-t { grid-template-columns: 1fr; } .bw-ex-t .bw-h2 { font-size: 13.4vw; } .tw-head .bw-h2 { font-size: 24vw; white-space: normal; } .tw-head .tw-b { font-size: 15.4vw; width: auto; margin: 0; line-height: .86; padding: 0; transform: rotate(-4deg); text-align: right; } .tw-head p { position: static; width: auto; margin-top: 26px; font-size: 17px; }
-  .tw-stage { --w: 760px; height: calc(var(--w) * .60 + 400px); margin-top: 26px; } .tw-img { left: calc(50% - var(--w) * .5685); top: 400px; } .tw-roll { height: 150px; } .tw-e { font-size: 32px; } .tw-card { width: 62vw; min-height: 236px; padding: 18px 20px; } .tw-card.now { right: 4vw; top: 16px; } .tw-card.was { left: -22vw; top: 34px; z-index: 2; }
+  .tw-stage { --w: 760px; height: calc(var(--w) * .60 + 628px); margin-top: 22px; } .tw-img { left: calc(50% - var(--w) * .5685); top: 628px; } .tw-roll { height: 150px; } .tw-e { font-size: 32px; } .tw-card { width: 66vw; min-height: 226px; padding: 16px 20px; } .tw-card.was { left: 5vw; top: 12px; rotate: -3deg; } .tw-card.now { right: 5vw; top: 272px; rotate: 3deg; }
   .bw-talk { min-height: 0; padding-bottom: 14svh; } .bw-vm { width: 62%; left: 18%; gap: 10px; padding: 0 14px 0 5px; font-size: 15px; } .vm-b { height: calc(100% - 10px); padding-left: 3px; } .vm-w i:nth-child(3n) { display: none; } .bw-phone { position: relative; left: 2vw; top: -12svh; width: 92vw; margin-bottom: -6svh; } .bw-talk-t { margin: 0; padding: 0 var(--edge); } .bw-talk .bw-h2 { font-size: 21vw; } .bw-talk p { font-size: 18px; margin-top: 26px; }
-  .bw-teach { gap: 74vw; padding-top: 16svh; } .bw-teach .bw-h2 { font-size: 20.5vw; } .bw-tulip { height: 156vw; right: 37vw; top: calc(16svh + 24vw); transform-origin: 50% 50%; rotate: 62deg; } .bw-cols { grid-template-columns: 1fr; gap: 28px; margin-right: 0; }
+  .bw-teach { gap: 74vw; padding-top: 16svh; } .bw-teach .bw-h2 { font-size: 20.5vw; } .bw-tulip { height: 150vw; right: 59vw; top: calc(16svh + 28vw); transform-origin: 50% 50%; rotate: 62deg; } .bw-cols { grid-template-columns: 1fr; gap: 28px; margin-right: 0; }
   .wall { grid-template-columns: 1fr 1fr; gap: 30px 14px; } .f1, .f2, .f4 { grid-column: 1 / -1; margin: 0; } .f2 { margin: 0 8vw; } .f3 { grid-column: 1; margin: 0; order: 5; } .f5 { grid-column: 2; margin: 0; order: 6; } .fr-gap > span { font-size: 9vw; } .fr-form { min-height: 0; height: 100%; } .f5 .fr-w { border-width: 26px; } .fr-form b { font-size: 5.6vw; } .fr-w { border-width: 34px; } .f3 .fr-w { border-width: 26px; }
   .pr { grid-template-columns: 1fr; gap: 8px; } .pr-p { font-size: 17.6vw; } .pr-p small { font-size: 17px; } .bw-prices .bw-h2 { font-size: 15vw; }
   .end-in { text-align: left; } .end-in .bw-h2 { font-size: 17vw; } .end-in .bw-row { justify-content: flex-start; margin-top: 28px; } .bw-glassbtn { height: 66px; width: 100%; } .bw-foot .cr { margin: 6px 0 0; }
+}
+/* phones: lighter frames, and paper grain without blending, which a phone would redo on every frame */
+@media (max-width: 860px) {
+  .bw section::after { mix-blend-mode: normal; opacity: .4; background-size: 165px; } .fr-w { border-image: url(img/frame-m.webp) 82 round; } .slim .fr-w { border-image: url(img/frame2-m.webp) 42 round; } .fr-art { background-image: url(img/bouquet-tall-m.webp); background-position: 20% 45%; background-size: 260% auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bw.ready .bw-hang { animation: none; } .bw-look, .bw-melt { height: 100svh; margin-top: 0; } .bw-melt { height: auto; } .bw-melt-t .b { position: static; clip-path: none; } .bw-melt-t .bw-h2 { font-size: min(9.6vw, 22svh); } .fr, .bw-btn, .pr::before { transition: none; }
@@ -154,7 +158,7 @@
 .bw-watch.flat { object-fit: contain; padding: 12svh 0 8svh; }
 
 /* wine and paper only: the last green and yellow surfaces */
-.bw-melt { background: var(--wine); } .bw-watch { filter: drop-shadow(-22px 34px 26px rgba(30, 3, 6, .6)); } .bw-melt-t .b { color: #f0cfae; }
+.bw-melt { background: var(--wine); } .bw-melt-t .b { color: #f0cfae; }
 .tw-card.now { background: var(--wine); color: var(--cream); }
 .fill { border-bottom-color: #f0cfae; } .on .fill { color: #f0cfae; }
 .fr-speak { background: #4a0b12; } .fr-form { background: #dcc3a3; color: var(--wine); }

@@ -28,9 +28,13 @@
     const headers = Object.assign({ apikey: KEY, 'Content-Type': 'application/json' }, opts.headers || {});
     if (auth && ses && ses.access_token) headers.Authorization = 'Bearer ' + ses.access_token;
     let r;
-    try { r = await fetch(URL_ + path, Object.assign({}, opts, { headers })); }
+    /* some Russian operators do not refuse this server, they just stop sending: without a limit the page would wait for ever */
+    const stop = new AbortController(), limit = setTimeout(() => stop.abort(), opts.wait || (/^\/functions\//.test(path) ? 150000 : 15000));
+    let txt;
+    try { r = await fetch(URL_ + path, Object.assign({}, opts, { headers, signal: stop.signal })); txt = await r.text(); }
     catch (e) { throw new CloudError('No connection to the server. Check your internet and try again.', 0, 'offline'); }
-    const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) { j = txt; }
+    finally { clearTimeout(limit); }
+    let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) { j = txt; }
     if (!r.ok) throw new CloudError(human(j, r.status), r.status, j && (j.error_code || j.code));
     return j;
   }

@@ -2,6 +2,9 @@
 (function () {
   'use strict';
   const I = 'assets/img/';
+  /* phones get their own lighter pictures (name-m.webp) */
+  const small = () => matchMedia('(max-width: 860px)').matches, LIGHT = new Set(['poppy', 'typewriter', 'tulip-stem', 'phone', 'watch', 'bouquet-tall']);
+  const pick = n => I + n + (small() && LIGHT.has(n) ? '-m' : '') + '.webp';
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const span = (v, a, b) => clamp((v - a) / (b - a));
@@ -47,7 +50,8 @@ void main(){
   q.x *= 1. - M*(.09*mid - .24*low); q.x += M*.030*sin(y0*4.2)*smoothstep(-.1,.5,y0);
   vec2 uv = vec2(q.x+.5, (q.y+.76)/1.2544);
   vec4 c = texture(T, clamp(uv,.002,.998));
-  vec2 e = smoothstep(vec2(0.),vec2(.004),uv)*smoothstep(vec2(0.),vec2(.004),1.-uv); c.a *= e.x*e.y; if(c.a<.004){ o=vec4(0.); return; }
+  vec2 su = uv + vec2(.055,-.06); float sh = textureLod(T, clamp(su,.002,.998), 5.2).a * .55; vec2 sf = smoothstep(vec2(-.02),vec2(.09),su)*smoothstep(vec2(-.02),vec2(.09),1.-su); sh *= sf.x*sf.y;
+  vec2 e = smoothstep(vec2(0.),vec2(.004),uv)*smoothstep(vec2(0.),vec2(.004),1.-uv); c.a *= e.x*e.y; if(c.a<.004){ o=vec4(vec3(.12,.012,.024)*sh,sh); return; }
   c.rgb = pow(c.rgb, vec3(.86,.88,.92))*1.05;
   vec2 h = vec2(uv.x-.498,(uv.y-.6085)*1.2544); float px = fwidth(h.x)*1.2;
   float hh = hand(h, H/12., .185, .013), mm = hand(h, H, .285, .0095);
@@ -61,12 +65,12 @@ void main(){
   float slope = (lobe(q.x+.02)-lobe(q.x-.02))/.04, wet = smoothstep(.0,.55,y0);
   c.rgb *= 1. + M*wet*clamp(slope*.75,-.34,.30)*mix(.45,1.,rim);
   c.rgb += M*rim*wet*vec3(.62,.44,.27)*(.34*smoothstep(.0,.8,slope) + .30*exp(-pow((r-.95)/.028,2.))*smoothstep(.2,.8,h.y/.49));
-  o = vec4(c.rgb*c.a, c.a);
+  o = vec4(c.rgb*c.a + vec3(.12,.012,.024)*sh*(1.-c.a), c.a + sh*(1.-c.a));
 }`;
 
   window.BrightLanding = function ({ h, start, signIn, speak }) {
     const still = calm(), T = [], every = (f, ms) => { const t = setInterval(f, ms); T.push(t); return t; };
-    const img = (n, cls, alt, w, hh, eager) => h('img', { src: I + n + '.webp', class: cls, alt: alt || '', width: w, height: hh, loading: eager ? 'eager' : 'lazy', decoding: 'async', draggable: 'false' });
+    const img = (n, cls, alt, w, hh, eager) => h('img', { src: pick(n), class: cls, alt: alt || '', width: w, height: hh, loading: eager ? 'eager' : 'lazy', decoding: 'async', fetchpriority: eager ? 'high' : null, draggable: 'false' });
     const jump = id => ev => { ev.preventDefault(); const t = document.getElementById(id); if (t) t.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); };
     const cta = (text, cls) => h('button', { class: 'bw-btn ' + (cls || ''), type: 'button', onclick: start }, text);
 
@@ -89,7 +93,7 @@ void main(){
     /* a person's recording; the browser's own voice only if the file cannot be played */
     const play = (x, acc) => { if (msg) msg.pause(); if (voice) voice.pause(); voice = new Audio('assets/audio/' + x.f + '-' + acc.toLowerCase() + '.mp3'); const a = voice; let fell = false; const fall = e => { if (fell || a !== voice || (e && e.name === 'AbortError')) return; fell = true; speak(x.w, acc); }; a.onerror = () => fall(); a.play().catch(fall); };
     const face = h('div', { class: 'gc-face' });
-    const card = h('div', { class: 'glasscard', role: 'group', 'aria-label': 'Try a word card' }, h('div', { class: 'gc-grip', 'aria-hidden': 'true' }), face);
+    const card = h('div', { class: 'glasscard', role: 'group', 'aria-label': 'Try a word card' }, face);
     const say = (acc, t) => h('button', { class: 'gc-say', type: 'button', 'aria-label': 'Listen, ' + acc, onclick: () => play(t, acc) }, h('svg-play'), acc);
     function drawCard(open, enter) {
       const x = WORDS[wi];
@@ -102,23 +106,12 @@ void main(){
         open ? h('div', { class: 'gc-g', role: 'group', 'aria-label': 'How well did you know it?' }, grade('Again', '1 min'), grade('Hard', '1 day'), grade('Good', '4 days'), grade('Easy', '9 days')) : null].filter(Boolean));
       face.querySelectorAll('svg-play').forEach(p => { const s = document.createElement('i'); s.className = 'tri'; p.replaceWith(s); });
       face.classList.remove('out'); if (enter && !still) face.animate([{ opacity: 0, transform: 'translateY(10px)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 320, easing: 'cubic-bezier(.23,1,.32,1)' });
-      if (pic) pic.dirty = true;
+      if (pic) pic.dirty = true; wake();
     }
     const picBox = h('div', { class: 'bw-pic' });
     const look = h('section', { class: 'bw-look', 'data-tone': 'dark' }, h('div', { class: 'bw-pin' }, picBox,
-      h('div', { class: 'bw-look-t' }, h('h2', { class: 'bw-h2' }, 'Look closer', h('br'), 'at every word'), h('p', {}, 'Meaning, example and UK and US audio on one card. This one works: open it, grade yourself, drag it over the flowers.')), card));
-    let pic = null; drawCard(false);
-    /* drag the glass: follows the finger 1:1, keeps its speed on release and settles inside the picture */
-    const pos = { x: 0, y: 0, vx: 0, vy: 0, on: false };
-    const place = () => { card.style.transform = `translate3d(${pos.x}px,${pos.y}px,0)`; };
-    card.addEventListener('pointerdown', ev => {
-      if (ev.target.closest('button') || ev.button) return; card.setPointerCapture(ev.pointerId); pos.on = true; card.classList.add('drag');
-      let lx = ev.clientX, ly = ev.clientY, lt = performance.now(); pos.vx = pos.vy = 0;
-      const mv = e => { const n = performance.now(), dt = Math.max(8, n - lt); pos.vx = .7 * (e.clientX - lx) / dt + .3 * pos.vx; pos.vy = .7 * (e.clientY - ly) / dt + .3 * pos.vy; pos.x += e.clientX - lx; pos.y += e.clientY - ly; lx = e.clientX; ly = e.clientY; lt = n; place(); };
-      const up = () => { pos.on = false; card.classList.remove('drag'); card.removeEventListener('pointermove', mv); card.removeEventListener('pointerup', up); card.removeEventListener('pointercancel', up); };
-      card.addEventListener('pointermove', mv); card.addEventListener('pointerup', up); card.addEventListener('pointercancel', up);
-    });
-
+      h('div', { class: 'bw-look-t' }, h('h2', { class: 'bw-h2' }, 'Look closer', h('br'), 'at every word'), h('p', {}, 'Meaning, example and UK and US audio on one card. This one works: open it and grade yourself.')), card));
+    let pic = null, raf = 0, still2 = 0; const wake = () => { still2 = 0; if (!raf && page && page.isConnected) raf = requestAnimationFrame(frameLoop); }; let page = null; drawCard(false);
     /* ---------- 3 the watch ---------- */
     const wc = h('canvas', { class: 'bw-watch', 'aria-hidden': 'true' });
     const t1 = h('h2', { class: 'bw-h2 a' }, 'Memory', h('br'), 'melts'), t2 = h('p', { class: 'bw-h2 b' }, 'We wind', h('br'), 'it back');
@@ -173,10 +166,10 @@ void main(){
     const end = h('section', { class: 'bw-end', 'data-tone': 'dark' }, endPic, h('div', { class: 'end-in' }, h('h2', { class: 'bw-h2' }, 'Say it like', h('br'), 'you mean it'), h('div', { class: 'bw-row' }, b1, b2)),
       h('footer', { class: 'bw-foot' }, h('span', {}, 'Brightword'), h('a', { href: '#/privacy' }, 'Политика конфиденциальности'), h('a', { href: '#/consent' }, 'Согласие на обработку данных'), h('span', { class: 'cr' }, 'Painting: Jan Davidsz. de Heem, Vase of Flowers, c. 1660, National Gallery of Art. Tulip: Johannes Simon Holtzbecher, c. 1650. Photographs: Unsplash. Voices: Vealhurl, Paul2520, Rubikfreak and others, Wikimedia Commons, CC BY-SA. Voice message: generated with MiniMax.')));
 
-    const page = h('div', { class: 'bw' }, nav, hero, look, melt, type, talk, teach, exams, prices, end);
+    page = h('div', { class: 'bw' }, nav, hero, look, melt, type, talk, teach, exams, prices, end);
 
     /* ================= motion: one loop, runs only while the page is on screen ================= */
-    let raf = 0, y = 0, first = true, W = null, endS = null, hours = 0, meltNow = 0, tone = '', swing = 0, swingV = 0;
+    const touch = matchMedia('(pointer: coarse)').matches; let y = 0, first = true, atY = 0, W = null, endS = null, hours = 0, meltNow = 0, tone = '', swing = 0, swingV = 0;
     const cols = (p, seed) => { /* the next page arrives in vertical strips, like a cut-up photograph */
       const n = innerWidth < 760 ? 5 : 9; let s = '';
       for (let i = 0; i < n; i++) { const r = (Math.sin((i + 1) * 12.9898 * seed) * 43758.5453) % 1, d = Math.abs(r) * .55, t = inOut(span(p, d, d + .45)), top = (1 - t) * 100; s += `${(i / n * 100).toFixed(3)}% ${top.toFixed(2)}%, ${((i + 1) / n * 100).toFixed(3)}% ${top.toFixed(2)}%, `; }
@@ -186,23 +179,22 @@ void main(){
     function watchGL() {
       const g = wc.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: !!window.__shoot }); if (!g) return null;
       const p = window.BrightGlass.program(g, `#version 300 es\nin vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }`, WATCH), u = n => g.getUniformLocation(p, n), U = { R: u('R'), Q: u('Q'), M: u('M'), H: u('H') }; let ok = false, key = '';
-      window.BrightGlass.picture(I + 'watch.webp').then(im => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, im); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); ok = true; key = ''; }).catch(plainWatch);
+      window.BrightGlass.picture(pick('watch')).then(im => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, im); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE); ok = true; key = ''; wake(); }).catch(plainWatch);
       return { draw(m, hr) { if (!ok) return; const D = Math.min(devicePixelRatio || 1, 2), w = Math.round(wc.clientWidth * D), hh = Math.round(wc.clientHeight * D), k = [w, hh, m.toFixed(4), hr.toFixed(3)].join(); if (k === key || !w) return; key = k; if (wc.width !== w || wc.height !== hh) { wc.width = w; wc.height = hh; } g.viewport(0, 0, w, hh);
-        const k0 = Math.max(0, m), iw = Math.min(w * (w < hh * .8 ? .7 : .84), hh * .78 / 1.2544) * (1 - .15 * k0), ih = iw * 1.2544; g.uniform2f(U.R, w, hh); g.uniform4f(U.Q, (w - iw) / 2, hh * mix(.10, .085, k0), iw, ih); g.uniform1f(U.M, m); g.uniform1f(U.H, hr); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.drawArrays(g.TRIANGLES, 0, 3); } };
+        const k0 = Math.max(0, m), iw = Math.min(w * (w < hh * .8 ? .7 : .84), hh * (small() ? .88 : .78) / 1.2544) * (1 - (small() ? .24 : .15) * k0), ih = iw * 1.2544; g.uniform2f(U.R, w, hh); g.uniform4f(U.Q, (w - iw) / 2, hh * (small() ? .03 : mix(.10, .085, k0)), iw, ih); g.uniform1f(U.M, m); g.uniform1f(U.H, hr); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.drawArrays(g.TRIANGLES, 0, 3); } };
     }
     const near = (r, m = .3) => r.bottom > -innerHeight * m && r.top < innerHeight * (1 + m);
     function frameLoop() {
       raf = 0; if (!page.isConnected) { stop(); return; }
-      const vh = innerHeight, vw = innerWidth; y = first || still ? scrollY : mix(y, scrollY, .16); if (Math.abs(y - scrollY) < .3) y = scrollY; first = false; const lag = y - scrollY;
+      const vh = innerHeight, vw = innerWidth; y = first || still ? scrollY : mix(y, scrollY, touch ? .45 : .16); if (Math.abs(y - scrollY) < .3) y = scrollY; first = false; const lag = y - scrollY;
       const rect = el => { const r = el.getBoundingClientRect(); return { top: r.top - lag, bottom: r.bottom - lag, height: r.height }; };
       /* hero: the poppy is let down on its stem, then swings away as the page turns */
       if (y < vh * 1.6) { const p = clamp(y / vh, 0, 1.6); if (!still) { poppy.style.transform = `translate3d(${(-9 * p).toFixed(2)}vw,${(30 * p).toFixed(2)}vh,0) rotate(${(p * 24).toFixed(2)}deg)`; w1.style.transform = `translate3d(${(-7 * p).toFixed(2)}vw,0,0)`; w2.style.transform = `translate3d(${(7 * p).toFixed(2)}vw,0,0)`; fly.style.transform = `translate3d(${(p * 34).toFixed(2)}vw,${(-p * 46).toFixed(2)}vh,0) rotate(${(p * 50).toFixed(1)}deg)`; } }
       /* painting */
       let r = rect(look);
       if (near(r)) { const pin = look.firstChild, inP = span(y, vh * .02, vh * .8); pin.style.clipPath = still || inP >= 1 ? 'none' : cols(inP, 1);
-        if (!pic) pic = window.BrightGlass.scene(picBox, { src: I + 'bouquet.webp', tall: I + 'bouquet-tall.webp', focus: [0, .42], focusTall: [.5, .1], scrim: true, text: [...look.querySelectorAll('.bw-look-t h2, .bw-look-t p')], lenses: () => [{ el: card, r: 34, rim: 34, dim: .3, blur: .9 }] });
+        if (!pic) pic = window.BrightGlass.scene(picBox, { src: I + 'bouquet.webp', tall: pick('bouquet-tall'), focus: [0, .42], focusTall: [.5, .1], scrim: true, text: [...look.querySelectorAll('.bw-look-t h2, .bw-look-t p')], lenses: () => [{ el: card, r: 34, rim: 34, dim: .3, blur: .9 }] });
         const s = span(-r.top, -vh, r.height - vh); pic.zoom = still ? 1.04 : mix(1.16, 1.02, inOut(s));
-        if (!pos.on && (pos.x || pos.y || pos.vx || pos.vy)) { const c = card.getBoundingClientRect(), b = pin.getBoundingClientRect(), pad = 14; let fx = 0, fy = 0; if (c.left < b.left + pad) fx = b.left + pad - c.left; else if (c.right > b.right - pad) fx = b.right - pad - c.right; if (c.top < b.top + 74) fy = b.top + 74 - c.top; else if (c.bottom > b.bottom - pad) fy = b.bottom - pad - c.bottom; pos.vx = pos.vx * .93 + fx * .0016; pos.vy = pos.vy * .93 + fy * .0016; if (fx) pos.vx *= .86; if (fy) pos.vy *= .86; if (Math.abs(pos.vx) + Math.abs(pos.vy) > .004) { pos.x += pos.vx * 16; pos.y += pos.vy * 16; place(); } else pos.vx = pos.vy = 0; }
         pic.draw(); }
       /* watch */
       r = rect(melt);
@@ -211,12 +203,14 @@ void main(){
       /* typewriter keeps its own time */
       r = rect(type); typing(near(r, -.25));
       /* phone: a pendulum pushed by scrolling */
-      r = rect(talk); if (near(r) && !still) { const push = clamp((scrollY - y) * .0011, -.35, .35); swingV += (-swing * .012 - swingV * .035) + push * .05; swing = clamp(swing + swingV, -9, 9); phone.style.transform = `translate3d(0,${((r.top / vh) * -6).toFixed(2)}vh,0) rotate(${swing.toFixed(3)}deg)`; }
-      r = rect(teach); if (near(r) && !still) { const s = span(-r.top, -vh, r.height); teach.style.clipPath = r.top > 0 ? cols(span(-r.top, -vh, -vh * .12), 3) : 'none'; tulip.style.transform = `translate3d(0,${mix(20, -12, s).toFixed(2)}vh,0) rotate(${mix(13, 1, s).toFixed(2)}deg)`; }
-      r = rect(end); if (near(r)) { if (!endS) endS = window.BrightGlass.scene(endPic, { src: I + 'bouquet.webp', tall: I + 'bouquet-tall.webp', focus: [0, .95], focusTall: [.3, .98], lenses: () => [{ el: b1, r: 40, rim: 20, dim: .16, blur: 1 }, { el: b2, r: 40, rim: 20, dim: .3, blur: 1 }] }); endS.zoom = still ? 1.1 : mix(1.34, 1.1, span(-r.top, -vh, 0)); endS.draw(); }
+      r = rect(talk); if (near(r) && !still) { const push = clamp((scrollY - atY) * .007, -.35, .35); swingV += (-swing * .012 - swingV * .035) + push * .05; swing = clamp(swing + swingV, -9, 9); phone.style.transform = `translate3d(0,${((r.top / vh) * -6).toFixed(2)}vh,0) rotate(${swing.toFixed(3)}deg)`; }
+      r = rect(teach); if (near(r) && !still) { const s = span(-r.top, -vh, r.height); teach.style.clipPath = r.top > 0 ? cols(span(-r.top, -vh, -vh * .12), 3) : 'none'; tulip.style.transform = small() ? `rotate(${mix(5, -4, s).toFixed(2)}deg)` : `translate3d(0,${mix(20, -12, s).toFixed(2)}vh,0) rotate(${mix(13, 1, s).toFixed(2)}deg)`; }
+      r = rect(end); if (near(r)) { if (!endS) endS = window.BrightGlass.scene(endPic, { src: I + 'bouquet.webp', tall: pick('bouquet-tall'), focus: [0, .95], focusTall: [.3, .98], lenses: () => [{ el: b1, r: 40, rim: 20, dim: .16, blur: 1 }, { el: b2, r: 40, rim: 20, dim: .3, blur: 1 }] }); endS.zoom = still ? 1.1 : mix(1.34, 1.1, span(-r.top, -vh, 0)); endS.draw(); }
       /* the nav reads the page under it */
       let tn = 'light'; for (const s of page.querySelectorAll('[data-tone]')) { const b = s.getBoundingClientRect(); if (b.top <= 44 && b.bottom > 44) tn = s.dataset.tone; } if (tn !== tone) { tone = tn; nav.dataset.on = tn; }
-      raf = requestAnimationFrame(frameLoop);
+      /* nothing moves: the loop rests and the phone stays cool. Scrolling, a tap or a loaded picture wakes it */
+      const busy = y !== scrollY || scrollY !== atY || Math.abs(swing) + Math.abs(swingV) > .02; atY = scrollY; still2 = busy ? 0 : still2 + 1;
+      if (still2 < 20) raf = requestAnimationFrame(frameLoop);
     }
     /* typing: a word goes onto the paper, then its card fills itself in. Leaving the screen drops a half-typed word, so two never run together */
     let twOn = false, twT = 0, ti = 0;
@@ -236,8 +230,12 @@ void main(){
       now.el.animate([{ opacity: 0, transform: 'translate(-60px,50px) rotate(-7deg)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: EASE });
       now.el.querySelectorAll('.tc-i, .tc-d, .tc-e, .tc-a').forEach((el, k) => el.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 -5% 0 0)' }], { duration: 480, delay: 260 + k * 210, easing: 'cubic-bezier(.77,0,.175,1)', fill: 'backwards' }));
     }
-    function stop() { cancelAnimationFrame(raf); raf = -1; T.forEach(clearInterval); clearTimeout(twT); clearTimeout(vmT); if (msg) msg.pause(); if (voice) voice.pause(); if (pic) pic.stop(); if (endS) endS.stop(); }
-    requestAnimationFrame(() => { window.BrightGlass.dom(nav, { rim: 20, scale: 54, blur: 5 }); window.BrightGlass.dom(vm, { rim: 18, scale: 50, blur: 2 }); page.classList.add('ready'); frameLoop(); });
+    function stop() { cancelAnimationFrame(raf); raf = -1; removeEventListener('scroll', wake); removeEventListener('resize', wake); T.forEach(clearInterval); clearTimeout(twT); clearTimeout(vmT); if (msg) msg.pause(); if (voice) voice.pause(); if (pic) pic.stop(); if (endS) endS.stop(); }
+    requestAnimationFrame(() => { window.BrightGlass.dom(nav, { rim: 20, scale: 54, blur: 5 }); window.BrightGlass.dom(vm, { rim: 18, scale: 50, blur: 2 }); page.classList.add('ready'); addEventListener('scroll', wake, { passive: true }); addEventListener('resize', wake); page.addEventListener('load', wake, true); frameLoop();
+      every(() => { if (!page.isConnected) stop(); }, 700);
+      /* once the first screen is up, fetch the rest of the page quietly, so nothing is blank when the reader gets there */
+      const rest = () => setTimeout(() => { page.querySelectorAll('img[loading=lazy]').forEach(i => { i.loading = 'eager'; }); [pick(innerHeight > innerWidth * 1.05 ? 'bouquet-tall' : 'bouquet'), pick('watch')].forEach(u => { new Image().src = u; }); }, 250);
+      if (poppy.complete) rest(); else { poppy.addEventListener('load', rest, { once: true }); poppy.addEventListener('error', rest, { once: true }); } });
     return page;
   };
 })();

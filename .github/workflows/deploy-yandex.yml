@@ -4,7 +4,7 @@ name: Deploy to Yandex Cloud
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'robots.txt', 'sitemap.xml', 'assets/**', 'data/**', '.github/workflows/deploy-yandex.yml']
+    paths: ['index.html', 'robots.txt', 'sitemap.xml', 'assets/**', 'data/**', 'tools/**', '.github/workflows/deploy-yandex.yml']
   workflow_dispatch:
 concurrency: deploy-yandex
 jobs:
@@ -23,16 +23,31 @@ jobs:
           if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ]; then
             echo "::error::Add YC_ACCESS_KEY_ID and YC_SECRET_ACCESS_KEY in Settings → Secrets and variables → Actions"; exit 1
           fi
+      - name: Pack scripts and styles
+        run: |
+          npm install --no-save --no-package-lock esbuild@0.25.12
+          node tools/build.mjs
+          test -s dist/index.html
       - name: Upload assets and data
         run: |
-          $S3 sync assets "$BUCKET/assets" --delete --cache-control "public, max-age=3600"
+          # packed files are gzipped and named by content: browsers may keep them for a year
+          for t in "js text/javascript" "css text/css"; do set -- $t
+            $S3 cp dist/assets "$BUCKET/assets" --recursive --exclude "*" --include "*.$1" --content-type "$2; charset=utf-8" --content-encoding gzip --cache-control "public, max-age=31536000, immutable"
+          done
+          # pictures, fonts and sounds: a month. A changed picture needs a new file name
+          $S3 sync dist/assets "$BUCKET/assets" --delete --exclude "*.js" --exclude "*.css" --cache-control "public, max-age=2592000"
           $S3 sync data "$BUCKET/data" --delete --cache-control "public, max-age=86400"
       - name: Upload pages (last, so they never point at files that are not there yet)
         run: |
           for f in robots.txt sitemap.xml index.html; do
-            $S3 cp "$f" "$BUCKET/$f" --cache-control "no-cache"
+            $S3 cp "dist/$f" "$BUCKET/$f" --cache-control "no-cache"
           done
       - name: Check the live site
         run: |
           sleep 5
           curl -fsS https://brightword.ru/ | grep -q "<title>" && echo "brightword.ru is up"
+          for f in $(curl -fsS https://brightword.ru/ | grep -oE "assets/(front|app|site)-[0-9a-f]+\.(js|css)" | sort -u); do
+            curl -fsS --compressed "https://brightword.ru/$f" | head -c 60 | grep -q "[a-z(]" || { echo "::error::$f is broken"; exit 1; }
+            curl -fsSI "https://brightword.ru/$f" | grep -iE "content-encoding|cache-control|content-type"
+            curl -fsS -o /dev/null -w "$f %{size_download} bytes %{time_total}s\n" "https://brightword.ru/$f"
+          done

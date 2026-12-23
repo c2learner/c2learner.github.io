@@ -1309,6 +1309,7 @@ footer.foot { font-size: 14px; }
 .welcome .bw-pic { position: absolute; inset: 0; z-index: -1; overflow: hidden; background-size: cover; background-position: 0 42%; }
 .welcome-box { position: relative; padding: 40px 38px 34px; border-radius: 38px; max-width: 500px; color: #f3ead9; text-align: left;
   --ink: #f3ead9; --ink2: #f0e4d0; --ink3: #dccbb2; --link: #f7d9a0; --line: rgba(255, 240, 220, .38); --bg2: rgba(255, 240, 220, .16); --no: #ffc2ad; --blue: #f3ead9; text-shadow: 0 1px 12px rgba(20, 8, 4, .6); }
+.welcome { min-height: 100svh; } .welcome-box.is-opening { width: auto; padding: 30px 40px; border-radius: 99px; text-align: center; } .welcome-box.is-opening .hero-sub { margin: 0; line-height: 1.25; }
 .no-gl ~ .welcome-box { background: rgba(34, 17, 12, .5); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); }
 .welcome-box .logo { display: none; } .welcome-box .hero-title { font-size: clamp(46px, 6vw, 68px); color: #f9f1e2; } .welcome-box .hero-title.grad-text .w { color: #f9f1e2; } .welcome-box .hero-sub { font-size: 18px; margin: 14px 0 0; color: var(--ink2); }
 .welcome-box form, .welcome-box .form { margin-top: 22px; } .welcome-box label.fl { font-size: 15px; color: var(--ink); }

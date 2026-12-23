@@ -10,24 +10,44 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23741019'/%3E%3Ctext x='32' y='49' font-family='Georgia,serif' font-weight='900' font-size='48' text-anchor='middle' fill='%23f3ead9'%3EB%3C/text%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/bw-serif-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/fonts.css?v=20261222i">
-<link rel="stylesheet" href="assets/style.css?v=20261222i">
-<link rel="stylesheet" href="assets/landing.css?v=20261222i">
+<!--CSS--><link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/landing.css"><!--/CSS-->
 </head>
 <body>
 <div id="app" aria-live="polite"></div>
 <noscript>This trainer needs JavaScript.</noscript>
-<script src="assets/fsrs.js"></script>
-<script src="assets/config.js?v=20261101c"></script>
-<script src="assets/cloud.js?v=20261101c"></script>
-<script src="assets/exam.js?v=20261101c"></script>
-<script src="assets/practice.js?v=20261222i"></script>
-<script src="assets/writing.js?v=20261124b"></script>
-<script src="assets/speaking.js?v=20261101c"></script>
-<script src="assets/speaking-bank.js?v=20261123a"></script>
-<script src="assets/roulette.js?v=20261124d"></script>
-<script src="assets/glass.js?v=20261222i"></script>
-<script src="assets/landing.js?v=20261222i"></script>
-<script src="assets/app.js?v=20261222i"></script>
+<script>
+/* A visitor needs only the front page, so it is drawn first by two small files; the app itself comes afterwards.
+   Someone who is signed in, came by an invite or opened a legal page gets the app straight away.
+   tools/build.mjs replaces the two lists with one packed file each when the site is published. */
+(function () {
+  var FRONT = /*FRONT*/['assets/glass.js', 'assets/landing.js']/*END*/, APP = /*APP*/['assets/fsrs.js', 'assets/config.js', 'assets/cloud.js', 'assets/exam.js', 'assets/practice.js', 'assets/writing.js', 'assets/speaking.js', 'assets/speaking-bank.js', 'assets/roulette.js', 'assets/app.js']/*END*/;
+  var asked = false, saved = null, join = null;
+  function add(list, done) { var last; list.forEach(function (u) { last = document.createElement('script'); last.src = u; last.async = false; document.body.appendChild(last); }); if (done) last.onload = done; return last; }
+  function app() { if (asked) return; asked = true; add(APP).onerror = function () { asked = false; if (window.__early) window.__early.want = null; }; }
+  try { saved = localStorage.getItem('lexicon.session'); join = localStorage.getItem('lexicon.join'); } catch (e) { /* */ }
+  if ((saved && saved !== 'null') || join || /access_token=|error_description=|^#\/(join|privacy|consent)/.test(location.hash)) { add(FRONT); app(); return; }
+  function h(tag, props) {
+    var el = document.createElement(tag), kids = [].slice.call(arguments, 2).flat(Infinity);
+    Object.keys(props || {}).forEach(function (k) { var v = props[k]; if (v === false || v == null) return;
+      if (k === 'class') el.className = v; else if (k === 'style' && typeof v === 'object') Object.keys(v).forEach(function (s) { if (s.slice(0, 2) === '--') el.style.setProperty(s, v[s]); else el.style[s] = v[s]; });
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v); else el.setAttribute(k, v === true ? '' : v); });
+    kids.forEach(function (x) { if (x == null || x === false) return; el.append(x.nodeType ? x : document.createTextNode(String(x))); }); return el;
+  }
+  /* the first picture starts loading together with the code */
+  var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.fetchPriority = 'high'; l.href = 'assets/img/poppy' + (matchMedia('(max-width: 860px)').matches ? '-m' : '') + '.webp'; document.head.append(l);
+  var E = window.__early = { go: null, want: null, page: null };
+  function open(mode) { return function (ev) { if (ev) ev.preventDefault(); if (E.go) return E.go(mode); E.want = mode; if (ev && ev.currentTarget) ev.currentTarget.style.opacity = .6; app(); }; }
+  add(FRONT, function () {
+    if (asked) return;
+    E.page = window.BrightLanding({ h: h, start: open('email'), signIn: open('password'), speak: function (t) { try { var u = new SpeechSynthesisUtterance(t); u.lang = 'en-GB'; speechSynthesis.speak(u); } catch (e) { /* */ } } });
+    document.getElementById('app').append(E.page);
+    addEventListener('hashchange', function () { if (/^#\/(privacy|consent|join)/.test(location.hash) && !asked) app(); });
+    /* the app waits in the browser's cache, so Sign in opens at once */
+    addEventListener('load', function () { setTimeout(function () { APP.forEach(function (u) { var l = document.createElement('link'); l.rel = 'preload'; l.as = 'script'; l.href = u; document.head.append(l); }); }, 1800); });
+  });
+})();
+</script>
 </body>
 </html>

@@ -38,3 +38,10 @@ Memory states: learning = poppy, young = mustard, mastered = green.
 - **Games.** The same wine as the greeting, a paper card, wine text and wine buttons. Green only marks a right answer.
 - **Voice message** on the front page is `assets/audio/about-brightword.mp3`, generated with MiniMax and credited in the footer.
 - **Front page** is wine, oxblood and paper too. No green or yellow surfaces.
+
+## Phones and speed (23.12.2026)
+- **Two starts.** A visitor gets only `glass.js` + `landing.js` (drawn by the script in `index.html`); the app is fetched afterwards. A signed-in person gets the app, opened from this device's memory, and the server is asked in the background (`openSaved`, `catchUp` in app.js).
+- **Nothing waits for ever.** Requests to the database stop after 15 s. Russian operators freeze connections to Cloudflare, where supabase.co lives, without an error.
+- **Publishing packs the files** (`tools/build.mjs`). Pictures are kept by browsers for a month: a changed picture needs a new name.
+- **Lighter pictures for phones** are `name-m.webp`, listed in `LIGHT`.
+- **Phone layout.** The word card is fixed. Typed cards never cover each other. The watch hangs under its headline. The tulip stays whole inside the screen.

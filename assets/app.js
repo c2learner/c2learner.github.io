@@ -58,6 +58,7 @@ const save = () => { S.updatedAt = Date.now(); try { localStorage.setItem(KEY, J
 async function pushNow() {
   clearTimeout(SYNC.timer);
   if (!CLOUD || !CLOUD.user) return;
+  if (!PULLED) return;   /* never overwrite the account before its saved progress has been merged in */
   if (SYNC.busy) { SYNC.again = true; return; }
   SYNC.busy = true;
   try { await CLOUD.push(S); SYNC.state = 'ok'; } catch (e) { SYNC.state = 'error'; SYNC.timer = setTimeout(pushNow, 30000); }
@@ -214,7 +215,7 @@ async function openSource(src) {
 }
 /* example courses of other people are kept apart, so they never count as "your teacher's courses" */
 async function refreshCourses() {
-  try { const all = (await CLOUD.rpc('my_courses')) || []; SRC.examples = all.filter(c => c.example && !c.mine); SRC.courses = all.filter(c => !(c.example && !c.mine)); }
+  try { const all = (await CLOUD.rpc('my_courses')) || []; SRC.examples = all.filter(c => c.example && !c.mine); SRC.courses = all.filter(c => !(c.example && !c.mine)); try { localStorage.setItem('lexicon.courses.' + CLOUD.user.id, JSON.stringify([SRC.courses, SRC.examples])); } catch (_) { /* */ } }
   catch (e) { /* keep the old list */ }
   return SRC.courses;
 }
@@ -614,11 +615,13 @@ function heroTitle(text, cls) {
 }
 /* a coloured poster at the top of a page: flat colour, big type on the left, one large object hanging in from the right */
 const PICS = { fly: [287, 220], fly2: [168, 183], frame: [874, 1038], phone: [900, 1559], poppy: [1122, 1533], rose: [484, 440], 'tulip-hang': [602, 1176], 'tulip-cut': [444, 1354], 'tulip-stem': [450, 2000], 'tulip-pink': [356, 1278], 'tulip-pale': [385, 1528], typewriter: [2200, 1627], watch: [900, 1129] };
-const picture = (n, cls) => n === 'watch' ? liveWatch(cls) : h('img', { class: cls, src: `assets/img/${n}.webp`, width: PICS[n][0], height: PICS[n][1], alt: '', decoding: 'async', draggable: 'false' });
+const LIGHT = ['poppy', 'typewriter', 'tulip-stem', 'phone', 'watch'];
+const picSrc = n => `assets/img/${n}${LIGHT.includes(n) && matchMedia('(max-width: 860px)').matches ? '-m' : ''}.webp`;
+const picture = (n, cls) => n === 'watch' ? liveWatch(cls) : h('img', { class: cls, src: picSrc(n), width: PICS[n][0], height: PICS[n][1], alt: '', decoding: 'async', draggable: 'false' });
 /* the pocket watch has no hands in the photograph, so they are drawn on top and show the real time */
 function liveWatch(cls) {
   const hand = (c, l, w) => `<path class="${c}" d="M-${w * .32} 40L-${w * .3} -${l * .5}C-${w} -${l * .6} -${w} -${l * .7} 0 -${l}C${w} -${l * .7} ${w} -${l * .6} ${w * .3} -${l * .5}L${w * .32} 40Z"/>`;
-  const el = h('span', { class: cls + ' is-watch' }, h('img', { src: 'assets/img/watch.webp', width: 900, height: 1129, alt: '', draggable: 'false' }), h('i', { class: 'hands' }));
+  const el = h('span', { class: cls + ' is-watch' }, h('img', { src: picSrc('watch'), width: 900, height: 1129, alt: '', draggable: 'false' }), h('i', { class: 'hands' }));
   el.lastChild.innerHTML = `<svg viewBox="0 0 900 1129" aria-hidden="true"><g transform="translate(449 878)"><path class="hs" d="M-2.5 22L-1.5 -78L1.5 -78L2.5 22Z"/></g><g transform="translate(449 687)">${hand('hh', 172, 17)}${hand('hm', 262, 13)}<circle r="22"/></g></svg>`;
   const [hs, hh, hm] = el.querySelectorAll('path'); let seen = false;
   const tick = () => { if (el.isConnected) seen = true; else if (seen) return; const d = new Date(), s = d.getSeconds(), m = d.getMinutes() + s / 60, H = d.getHours() % 12 + m / 60; hh.setAttribute('transform', `rotate(${H * 30})`); hm.setAttribute('transform', `rotate(${m * 6})`); hs.setAttribute('transform', `rotate(${s * 6})`); setTimeout(tick, 1000); };
@@ -977,7 +980,7 @@ function dressWelcome() {
   if (WELCOME && !WELCOME.page.isConnected) { WELCOME.ro.disconnect(); WELCOME.scene.stop(); WELCOME = null; }
   const page = document.querySelector('.welcome'); if (!page || page.dataset.dressed || !window.BrightGlass) return;
   page.dataset.dressed = '1'; const box = page.querySelector('.welcome-box'), pic = h('div', { class: 'bw-pic', 'aria-hidden': 'true' }); page.prepend(pic);
-  const scene = window.BrightGlass.scene(pic, { src: 'assets/img/bouquet.webp', tall: 'assets/img/bouquet-tall.webp', focus: [0, .5], focusTall: [.5, .1], lenses: () => [{ el: box, r: 38, rim: 36, dim: .52, blur: 2.4 }] });
+  const scene = window.BrightGlass.scene(pic, { src: 'assets/img/bouquet.webp', tall: 'assets/img/bouquet-tall-m.webp', focus: [0, .5], focusTall: [.5, .1], lenses: () => [{ el: box, r: 38, rim: 36, dim: .52, blur: 2.4 }] });
   const ro = new ResizeObserver(() => scene.draw()); ro.observe(box);
   WELCOME = { page, scene, ro };
 }
@@ -3483,9 +3486,42 @@ async function boot() {
   const start = book => { SRC.start = start; indexBook(book); window.__skipper = { markHead, headVariants, tokenize, align, alignHead, allExamples, cpe: () => CPEX, buildCpe, markItem, parseUnits, flameIntro, explainProgress, S: () => S, ALL, UNITS, E, makeCloze, quizDef, acceptedFor, checkTyped, startLearn, startReview, gradeCard, GAMES }; render(); };
   const local = async () => { let code = null; try { code = localStorage.getItem(CODE_KEY); } catch (e) { /* */ } if (code) { try { return start(await decryptBook(code)); } catch (e) { try { localStorage.removeItem(CODE_KEY); } catch (_) { /* */ } } } clear(r).append(views.lock(start)); };
   if (!CLOUD) return local();
+  /* this device has been signed in before: open at once from what it remembers, then talk to the server quietly */
+  const openSaved = async () => {
+    const id = CLOUD.user.id; if (S.owner !== id || !S.profile || !S.planSet || !S.account || S.account.role_chosen === false) return false;
+    try { const [a, b] = JSON.parse(localStorage.getItem('lexicon.courses.' + id) || '[]'); SRC.courses = a || []; SRC.examples = b || []; } catch (e) { /* */ }
+    const src = S.source; let book = null;
+    if (src === 'skipper' || src === 'destination') { SRC.code = localStorage.getItem(CODE_KEY + '.' + id); if (!SRC.code) return false; book = await decryptBook(SRC.code, src === 'destination' ? 'data/destination.bin' : undefined); }
+    else if (src) { const row = JSON.parse(localStorage.getItem('lexicon.course.' + src) || 'null'); if (!row) return false; book = courseToBook(row); if (!book.units.length) return false; }
+    if (book) start(book); else { LITE = { start }; SRC.start = start; window.__skipper = { S: () => S }; render(); }
+    return true;
+  };
+  /* the quiet part: merge with the server; try again while there is no connection */
+  const catchUp = async (wait = 20000) => {
+    const print = () => JSON.stringify([S.cards, S.daily, S.tests, S.account, S.profile, SRC.courses, S.source && localStorage.getItem('lexicon.course.' + S.source)]);
+    const was = print();
+    try { await cloudSync(); } catch (e) {
+      if (!CLOUD.user) return clear(r).append(views.signin(opened));
+      if (wait === 20000) toast('No connection to the server. Your progress is saved here and will sync later.');
+      return setTimeout(() => catchUp(Math.min(wait * 2, 300000)), wait);
+    }
+    try { const code = await CLOUD.bookCode(), own = CODE_KEY + '.' + CLOUD.user.id; SRC.code = code || null; if (code) localStorage.setItem(own, code); else localStorage.removeItem(own); } catch (e) { /* the saved code stays */ }
+    await refreshCourses();
+    const src = S.source, book = src === 'skipper' || src === 'destination'; let changed = null;
+    if (src && !book) try { const row = await CLOUD.courseGet(src), k = 'lexicon.course.' + src; if (row && JSON.stringify(row) !== localStorage.getItem(k)) { localStorage.setItem(k, JSON.stringify(row)); changed = row; } if (!row) changed = 'gone'; } catch (e) { /* the saved course stays */ }
+    if (was === print() && !changed) return;
+    /* new things arrived: show them only on a page where nothing is being done */
+    const calm = () => /^(#\/?(units|library|plan|account|students|messages)?)?$/.test(location.hash) && scrollY < 60 && !$('.modal-bg');
+    const show = () => { if (!calm()) return; if (changed === 'gone' || (book && !SRC.code)) { S.source = null; save(); return location.reload(); } if (changed) { const b = courseToBook(changed); if (b.units.length) return start(b); } render(); };
+    if (calm()) show(); else window.addEventListener('hashchange', () => setTimeout(show, 0), { once: true });
+  };
   const opened = async () => {
-    clear(r).append(h('div', { class: 'welcome' }, h('div', { class: 'welcome-box' }, h('div', { class: 'logo' }, 'B'), h('p', { class: 'hero-sub' }, 'Opening your account…'))));
-    try { await cloudSync(); } catch (e) { if (!CLOUD.user) return clear(r).append(views.signin(opened)); toast('Working offline — progress will sync later'); }
+    let quick = false; try { quick = !localStorage.getItem(JOIN_KEY) && await openSaved(); } catch (e) { /* the full way below */ }
+    if (quick) return catchUp();
+    clear(r).append(h('div', { class: 'welcome' }, h('div', { class: 'welcome-box is-opening', role: 'status' }, h('p', { class: 'hero-sub' }, 'Opening your account…'))));
+    try { await cloudSync(); } catch (e) { if (!CLOUD.user) return clear(r).append(views.signin(opened));
+      if (S.owner !== CLOUD.user.id || !S.profile) return clear(r).append(h('div', { class: 'welcome' }, h('div', { class: 'welcome-box', role: 'alert' }, heroTitle('No connection'), h('p', { class: 'hero-sub' }, 'The site is open, but the server with your account does not answer. Some mobile operators in Russia slow it down. Try another network or a VPN.'), h('button', { class: 'btn lg', type: 'button', onclick: opened }, 'Try again'))));
+      toast('Working offline — progress will sync later'); setTimeout(() => catchUp(), 20000); }
     SRC.start = start;
     /* the book key comes from the server only for accounts with Skipper access; the saved copy belongs to one account and is used only offline */
     const OWN_KEY = CODE_KEY + '.' + CLOUD.user.id;
@@ -3515,11 +3551,12 @@ async function boot() {
     LITE = { start }; window.__skipper = { S: () => S }; render();
   };
   if (CLOUD.fromLink && !CLOUD.fromLink.error && CLOUD.user) return clear(r).append(views.signin(opened));
-  if (await CLOUD.session()) return opened();
+  if (CLOUD.user) return opened();
   /* signed out: the page about Brightword first; someone who came by an invite link goes straight to sign-up */
   let pendJoin = null; try { pendJoin = localStorage.getItem(JOIN_KEY); } catch (e) { /* */ }
   const toSignin = mode => { clear(r).append(views.signin(opened, mode, showLanding)); window.scrollTo(0, 0); };
-  const showLanding = () => { clear(r).append(views.landing(toSignin)); window.scrollTo(0, 0); revealOnScroll(); };
+  const early = window.__early;   /* the front page may already be on screen, drawn by index.html before this file arrived */
+  const showLanding = () => { if (early && !early.go && early.page.isConnected) { early.go = toSignin; if (early.want) toSignin(early.want); return; } clear(r).append(views.landing(toSignin)); window.scrollTo(0, 0); revealOnScroll(); };
   if (/^#\/(privacy|consent)/.test(location.hash)) { const showDoc = () => { clear(r).append(views.legal(location.hash.slice(2))); window.scrollTo(0, 0); }; showDoc(); window.addEventListener('hashchange', () => { if (!CLOUD.user && /^#\/(privacy|consent)/.test(location.hash)) showDoc(); }); return; }
   window.addEventListener('hashchange', () => { if (!CLOUD.user && /^#\/(privacy|consent)/.test(location.hash)) { clear(r).append(views.legal(location.hash.slice(2))); window.scrollTo(0, 0); } });
   if (pendJoin) return toSignin('email');
